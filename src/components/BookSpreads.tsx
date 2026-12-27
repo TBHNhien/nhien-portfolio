@@ -67,21 +67,29 @@ function BookPageShell({
   return (
     <div
       className={`book-paper relative flex h-full w-full flex-col justify-between overflow-hidden text-[var(--ink-primary)] transition-colors duration-400 ${
-        isLeft ? 'rounded-l-[10px]' : 'rounded-r-[10px]'
+        isLeft ? 'rounded-l-[2px]' : 'rounded-r-[2px]'
       }`}
     >
-      {/* Realistic spine inner curvature shadow */}
+      {/* Realistic 3D curved spine arch shadow + subtle sunlit paper crest */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 z-20 w-10 ${
+        className={`pointer-events-none absolute inset-y-0 z-20 w-16 ${
           isLeft ? 'right-0 spine-gutter-left' : 'left-0 spine-gutter-right'
+        }`}
+      />
+
+      {/* Delicate outer edge roll shading where paper meets stacked sheets */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 z-20 w-3.5 ${
+          isLeft ? 'left-0 outer-roll-left' : 'right-0 outer-roll-right'
         }`}
       />
 
       {/* Printed running header */}
       <div
         className={`relative z-10 flex shrink-0 items-center justify-between border-b border-[var(--paper-border)] px-5 pb-2 pt-3.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--ink-muted)] xl:px-7 xl:pt-4 ${
-          isLeft ? 'pr-7 xl:pr-9' : 'pl-7 xl:pl-9'
+          isLeft ? 'pr-8 xl:pr-10' : 'pl-8 xl:pl-10'
         }`}
       >
         <span className="truncate font-semibold text-[var(--accent-primary)]">
@@ -93,16 +101,18 @@ function BookPageShell({
       {/* Main page body */}
       <div
         className={`page-scroll relative z-10 flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 py-3.5 xl:px-7 xl:py-4 ${
-          isLeft ? 'pr-7 xl:pr-9' : 'pl-7 xl:pl-9'
+          isLeft ? 'pr-8 xl:pr-10' : 'pl-8 xl:pl-10'
         }`}
       >
         {children}
       </div>
 
-      {/* Authentic outer-corner printed folio footer */}
+      {/* Authentic outer-corner printed folio footer (clear of corner curl) */}
       <div
-        className={`relative z-10 flex shrink-0 items-center justify-between border-t border-[var(--paper-border)] px-5 py-2 font-mono text-[10px] text-[var(--ink-muted)] xl:px-7 ${
-          isLeft ? 'pr-7 xl:pr-9' : 'pl-7 xl:pl-9'
+        className={`relative z-10 flex shrink-0 items-center justify-between border-t border-[var(--paper-border)] py-2 font-mono text-[10px] text-[var(--ink-muted)] ${
+          isLeft
+            ? 'pl-9 pr-8 xl:pl-10 xl:pr-10'
+            : 'pl-8 pr-9 xl:pl-10 xl:pr-10'
         }`}
       >
         {isLeft ? (
@@ -625,11 +635,11 @@ export function buildBookSpreads({
     {
       index: 0,
       left: (
-        <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[10px] bg-gradient-to-br from-[#0F3154] via-[#154572] to-[#0B233D] p-6 text-white dark:from-[#091529] dark:via-[#0F2342] dark:to-[#071121] xl:p-8">
-          {/* Spine shadow along right edge */}
+        <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[2px] bg-gradient-to-br from-[#0F3154] via-[#154572] to-[#0B233D] p-6 text-white dark:from-[#091529] dark:via-[#0F2342] dark:to-[#071121] xl:p-8">
+          {/* Spine valley shadow along right edge */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 bg-gradient-to-l from-black/35 via-black/10 to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-14 bg-gradient-to-l from-black/48 via-black/14 to-transparent"
           />
 
           {/* Embossed Architectural Hardware PCB & Software Foil Frame SVG */}
