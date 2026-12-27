@@ -134,8 +134,15 @@ function BookPageShell({
 /* =========================================================================
    Interactive Skill Matrix Page (Spread 5, Page 12)
    ========================================================================= */
-function InteractiveSkillsPage({ lang }: { lang: Lang }) {
-  const [filter, setFilter] = useState<'all' | SkillGroup['id']>('all');
+function InteractiveSkillsPage({
+  lang,
+  filter,
+  onChangeFilter,
+}: {
+  lang: Lang;
+  filter: 'all' | SkillGroup['id'];
+  onChangeFilter: (next: 'all' | SkillGroup['id']) => void;
+}) {
   const copy = UI_COPY[lang].skills;
 
   const tabs: { id: 'all' | SkillGroup['id']; label: string }[] = [
@@ -179,7 +186,7 @@ function InteractiveSkillsPage({ lang }: { lang: Lang }) {
                 key={tab.id}
                 variant={isActive ? 'primary' : 'pill'}
                 magnetic={false}
-                onClick={() => setFilter(tab.id)}
+                onClick={() => onChangeFilter(tab.id)}
                 className={`!rounded-full !px-2.5 !py-1 text-[11px] ${
                   isActive ? '' : '!shadow-none'
                 }`}
@@ -396,12 +403,16 @@ function InteractiveContactLeftPage({ lang }: { lang: Lang }) {
    ========================================================================= */
 interface BuildSpreadsOptions {
   lang: Lang;
+  skillFilter: 'all' | SkillGroup['id'];
+  onChangeSkillFilter: (next: 'all' | SkillGroup['id']) => void;
   onJumpToSpread: (index: number) => void;
   onSelectProject: (project: ProjectItem) => void;
 }
 
 export function buildBookSpreads({
   lang,
+  skillFilter,
+  onChangeSkillFilter,
   onJumpToSpread,
   onSelectProject,
 }: BuildSpreadsOptions): SpreadPair[] {
@@ -1261,7 +1272,11 @@ export function buildBookSpreads({
           pageNumber="12"
           chapterLabel={lang === 'vi' ? '06 · MA TRẬN KỸ NĂNG' : '06 · TECHNICAL MATRIX'}
         >
-          <InteractiveSkillsPage lang={lang} />
+          <InteractiveSkillsPage
+            lang={lang}
+            filter={skillFilter}
+            onChangeFilter={onChangeSkillFilter}
+          />
         </BookPageShell>
       ),
     },

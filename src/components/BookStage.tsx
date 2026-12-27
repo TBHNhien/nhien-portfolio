@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, HandGrabbing, MouseScroll } from '@phosphor-icon
 import { BOOK_CHAPTERS, TOTAL_LEAVES, TOTAL_SPREADS } from '../data/bookChapters';
 import { Lang } from '../data/portfolioData';
 import { SpreadPair } from './BookSpreads';
+import { CurvedTurningLeaf } from './CurvedTurningLeaf';
 import { TactileButton } from './TactileButton';
 
 interface BookStageProps {
@@ -278,6 +279,16 @@ export function BookStage({
     onJumpToSpread(targetSpread);
   };
 
+  // Track real-time turn direction so outer grabbed edge ALWAYS curls up first (forward OR backward!)
+  const prevProgressRef = useRef(bookProgress);
+  const turnDirectionRef = useRef<'forward' | 'backward'>('forward');
+  if (Math.abs(bookProgress - prevProgressRef.current) > 0.0002) {
+    turnDirectionRef.current =
+      bookProgress > prevProgressRef.current ? 'forward' : 'backward';
+    prevProgressRef.current = bookProgress;
+  }
+  const turnDirection = turnDirectionRef.current;
+
   const leftRatio = clamp(bookProgress / TOTAL_LEAVES, 0, 1);
   const rightRatio = clamp((TOTAL_LEAVES - bookProgress) / TOTAL_LEAVES, 0, 1);
 
@@ -394,174 +405,58 @@ export function BookStage({
                 </div>
               )}
 
-              {/* 6 PHYSICAL FLEXIBLE 3D TURNING LEAVES (leafIndex 0..5) */}
+              {/* 6 LEAVES: resting flat pages render crisp & interactive; the active turning leaf bends via 8-segment 3D CurvedTurningLeaf! */}
               {Array.from({ length: TOTAL_LEAVES }).map((_, leafIndex) => {
                 const rawT = clamp(bookProgress - leafIndex, 0, 1);
-                const easedT = organicPageEase(rawT);
-                const angleY = -180 * easedT;
-                const arch = Math.sin(easedT * Math.PI); // 0 -> 1 -> 0 across full turn
                 const isTurning = rawT > 0.001 && rawT < 0.999;
 
-                // Spine-locked natural paper flex (subtle & organic so sheet stays cleanly inside book frame)
-                const liftZ = isTurning ? 12 * arch : 0;
-                const flexSkewY = isTurning
-                  ? (-2.2 * cornerBiasY - 1.0 * dragLiftY) * arch
-                  : 0;
-                const bowRotateX = isTurning
-                  ? (2.4 * cornerBiasY + 0.9 * dragLiftY) * arch
-                  : 0;
+                if (isTurning) {
+                  return (
+                    <CurvedTurningLeaf
+                      key={`curved-${leafIndex}`}
+                      progress={rawT}
+                      direction={turnDirection}
+                      cornerBiasY={cornerBiasY}
+                      dragLiftY={dragLiftY}
+                      frontPage={spreads[leafIndex].right}
+                      backPage={spreads[leafIndex + 1].left}
+                    />
+                  );
+                }
 
-                // Dynamic curved corner peel flap size during initial lift (peaks around 20-35% turn)
-                const peelEnvelope = isTurning
-                  ? Math.sin(clamp(easedT / 0.54, 0, 1) * Math.PI)
-                  : 0;
-                const peelW = Math.round(peelEnvelope * (58 + Math.abs(cornerBiasY) * 34));
-                const peelH = Math.round(peelW * 1.12);
-                const pullFromBottom = cornerBiasY >= 0;
-
-                // Exact diagonal clip-path cutaway so ZERO flat paper corner sticks out behind the folded flap!
-                const frontClipPath =
-                  peelW > 4
-                    ? pullFromBottom
-                      ? `polygon(0 0, 100% 0, 100% calc(100% - ${peelH}px), calc(100% - ${peelW}px) 100%, 0 100%)`
-                      : `polygon(0 0, calc(100% - ${peelW}px) 0, 100% ${peelH}px, 100% 100%, 0 100%)`
-                    : undefined;
-
-                // Rolling cylindrical paper-bend highlight position sweeping across the curved page
-                const bendCrestPos = (84 - easedT * 68).toFixed(1);
-                const bendAngle = (pullFromBottom ? -11 : 11) * arch;
-
-                // Active turning leaf sits at zIndex 40 (ALWAYS above center spine crease z-18 & headbands z-10!)
-                const zIndex = isTurning
-                  ? 40
-                  : rawT <= 0.001
-                    ? 15 - leafIndex
-                    : 8 + leafIndex;
-
-                const frontInteractive = !isTurning && !isGrabbing && activeSpread === leafIndex;
-                const backInteractive = !isTurning && !isGrabbing && activeSpread === leafIndex + 1;
-
-                const leafTransform = isTurning
-                  ? `translateZ(${liftZ.toFixed(1)}px) rotateX(${bowRotateX.toFixed(2)}deg) rotateY(${angleY.toFixed(2)}deg) skewY(${flexSkewY.toFixed(2)}deg)`
-                  : `rotateY(${angleY.toFixed(2)}deg)`;
+                const angleY = rawT <= 0.001 ? 0 : -180;
+                const zIndex = rawT <= 0.001 ? 15 - leafIndex : 8 + leafIndex;
+                const frontInteractive = !isGrabbing && activeSpread === leafIndex;
+                const backInteractive = !isGrabbing && activeSpread === leafIndex + 1;
 
                 return (
                   <div
-                    key={leafIndex}
+                    key={`flat-${leafIndex}`}
                     className="book-leaf"
                     style={{
                       zIndex,
-                      transform: leafTransform,
-                      willChange: isTurning || isGrabbing ? 'transform' : 'auto',
+                      transform: `rotateY(${angleY}deg)`,
                       pointerEvents: 'none',
                     }}
                   >
-                    {/* FRONT FACE (Right side of spread `leafIndex`) */}
                     <div
                       className="book-leaf-face book-leaf-front rounded-r-[2px]"
                       style={{
                         visibility: rawT >= 0.999 ? 'hidden' : 'visible',
                         pointerEvents: frontInteractive ? 'auto' : 'none',
-                        clipPath: frontClipPath,
-                        boxShadow: isTurning
-                          ? `16px ${(pullFromBottom ? -10 : 10) * arch}px 36px rgba(42, 24, 10, ${(
-                              arch * 0.36
-                            ).toFixed(3)})`
-                          : undefined,
                       }}
                     >
                       {spreads[leafIndex].right}
-
-                      {/* Cylindrical rolling paper-bend highlight ridge & concave valley shadow */}
-                      {arch > 0.01 && (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 z-30"
-                          style={{
-                            background: `linear-gradient(${(90 + bendAngle).toFixed(1)}deg,
-                              rgba(42, 24, 10, ${(0.08 * arch).toFixed(3)}) 0%,
-                              rgba(42, 24, 10, ${(0.28 * arch).toFixed(3)}) ${Math.max(8, Number(bendCrestPos) - 24)}%,
-                              rgba(255, 250, 236, ${(0.42 * arch).toFixed(3)}) ${bendCrestPos}%,
-                              rgba(42, 24, 10, ${(0.24 * arch).toFixed(3)}) ${Math.min(98, Number(bendCrestPos) + 18)}%,
-                              rgba(42, 24, 10, ${(0.34 * arch).toFixed(3)}) 100%)`,
-                          }}
-                        />
-                      )}
-
-                      {/* Curved SVG folded paper corner matched 1:1 to the exact clip-path cutaway! */}
-                      {peelW > 4 && (
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 100 100"
-                          preserveAspectRatio="none"
-                          className={`pointer-events-none absolute right-0 z-[31] overflow-visible ${
-                            pullFromBottom ? 'bottom-0' : 'top-0'
-                          }`}
-                          style={{
-                            width: `${peelW}px`,
-                            height: `${peelH}px`,
-                            filter: pullFromBottom
-                              ? 'drop-shadow(-5px -5px 9px rgba(20, 12, 5, 0.32))'
-                              : 'drop-shadow(-5px 5px 9px rgba(20, 12, 5, 0.32))',
-                          }}
-                        >
-                          <defs>
-                            <linearGradient
-                              id={`peelGrad-${leafIndex}-${pullFromBottom ? 'b' : 't'}`}
-                              x1={pullFromBottom ? '12%' : '12%'}
-                              y1={pullFromBottom ? '14%' : '86%'}
-                              x2="65%"
-                              y2="50%"
-                            >
-                              <stop offset="0%" stopColor="var(--peel-edge)" />
-                              <stop offset="48%" stopColor="var(--peel-highlight)" />
-                              <stop offset="86%" stopColor="var(--peel-mid)" />
-                              <stop offset="100%" stopColor="var(--peel-edge)" />
-                            </linearGradient>
-                          </defs>
-                          <path
-                            d={
-                              pullFromBottom
-                                ? 'M 0,100 Q 10,50 18,18 Q 52,10 100,0 Z'
-                                : 'M 0,0 Q 10,50 18,82 Q 52,90 100,100 Z'
-                            }
-                            fill={`url(#peelGrad-${leafIndex}-${pullFromBottom ? 'b' : 't'})`}
-                            stroke="var(--paper-edge-seam)"
-                            strokeWidth="1.2"
-                          />
-                        </svg>
-                      )}
                     </div>
 
-                    {/* BACK FACE (Left side of spread `leafIndex + 1`) */}
                     <div
                       className="book-leaf-face book-leaf-back rounded-l-[2px]"
                       style={{
                         visibility: rawT <= 0.001 ? 'hidden' : 'visible',
                         pointerEvents: backInteractive ? 'auto' : 'none',
-                        boxShadow: isTurning
-                          ? `-16px ${(pullFromBottom ? -10 : 10) * arch}px 36px rgba(42, 24, 10, ${(
-                              arch * 0.34
-                            ).toFixed(3)})`
-                          : undefined,
                       }}
                     >
                       {spreads[leafIndex + 1].left}
-
-                      {/* Rolling highlight & soft landing shadow across curved back face */}
-                      {arch > 0.01 && (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 z-30"
-                          style={{
-                            background: `linear-gradient(${(90 - bendAngle).toFixed(1)}deg,
-                              rgba(42, 24, 10, ${(0.3 * arch).toFixed(3)}) 0%,
-                              rgba(255, 250, 236, ${(0.34 * arch).toFixed(3)}) ${(100 - Number(bendCrestPos)).toFixed(1)}%,
-                              rgba(42, 24, 10, ${(0.2 * arch).toFixed(3)}) ${Math.min(96, 100 - Number(bendCrestPos) + 22).toFixed(1)}%,
-                              rgba(42, 24, 10, ${(0.06 * arch).toFixed(3)}) 100%)`,
-                          }}
-                        />
-                      )}
                     </div>
                   </div>
                 );

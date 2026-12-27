@@ -7,7 +7,7 @@ import { MobileBookView } from './components/MobileBookView';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { StudioBackdrop } from './components/StudioBackdrop';
 import { TOTAL_LEAVES, TOTAL_SPREADS } from './data/bookChapters';
-import { Lang, ProjectItem } from './data/portfolioData';
+import { Lang, ProjectItem, SkillGroup } from './data/portfolioData';
 import { Theme } from './types/theme';
 
 const THEME_STORAGE_KEY = 'nhien-portfolio-book-theme';
@@ -26,6 +26,7 @@ function readInitialTheme(): Theme {
 export function App() {
   const [lang, setLang] = useState<Lang>('vi');
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
+  const [skillFilter, setSkillFilter] = useState<'all' | SkillGroup['id']>('all');
   const [scrollProgress, setScrollProgress] = useState(0); // 0..1
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
@@ -183,10 +184,12 @@ export function App() {
     () =>
       buildBookSpreads({
         lang,
+        skillFilter,
+        onChangeSkillFilter: setSkillFilter,
         onJumpToSpread: jumpToSpread,
         onSelectProject: setSelectedProject,
       }),
-    [lang, jumpToSpread]
+    [lang, skillFilter, jumpToSpread]
   );
 
   return (
