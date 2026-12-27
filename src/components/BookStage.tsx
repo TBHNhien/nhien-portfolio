@@ -314,17 +314,17 @@ export function BookStage({
               className="pointer-events-none absolute inset-[4px] rounded-[9px] border border-amber-200/20 dark:border-amber-300/15"
             />
 
-            {/* Top & Bottom Curved Vintage Leather Spine Ridge + Authentic Woven Headband */}
+            {/* Top & Bottom Curved Vintage Leather Spine Ridge + Authentic Woven Headband (below lifting leaves!) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-[3px] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center"
+              className="pointer-events-none absolute -top-[3px] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center"
             >
               <div className="h-[6px] w-14 rounded-t-full bg-gradient-to-b from-[#2A170E] to-[#4A2C1D] shadow-sm dark:from-[#120A06] dark:to-[#291810]" />
               <div className="book-headband h-[5px] w-9 rounded-t-[2px]" />
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-[3px] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center"
+              className="pointer-events-none absolute -bottom-[3px] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center"
             >
               <div className="book-headband h-[5px] w-9 rounded-b-[2px]" />
               <div className="h-[6px] w-14 rounded-b-full bg-gradient-to-t from-[#24130B] to-[#4A2C1D] shadow-sm dark:from-[#120A06] dark:to-[#291810]" />
@@ -333,7 +333,7 @@ export function BookStage({
             {/* Classic Satin Crimson-Burgundy Bookmark Ribbon draping softly below center spine */}
             <div
               aria-hidden="true"
-              className="book-satin-ribbon pointer-events-none absolute -bottom-6 left-1/2 z-20 h-8 w-3.5 -translate-x-[35%] transition-transform duration-500"
+              className="book-satin-ribbon pointer-events-none absolute -bottom-6 left-1/2 z-10 h-8 w-3.5 -translate-x-[35%] transition-transform duration-500"
               style={{
                 transform: `translateX(-35%) rotate(${(activeSpread * 0.9 - 2.5).toFixed(1)}deg)`,
               }}
@@ -342,11 +342,11 @@ export function BookStage({
             {/* Left stepped multi-layer vintage parchment paper edge */}
             <SteppedPaperEdge side="left" thicknessRatio={leftRatio} />
 
-            {/* Inner 2-page 3D Open-Book Core — supports Scroll, Corner-Curl Pull & Grab Drag! */}
+            {/* Inner 2-page 3D Open-Book Core (z-20 sits above headbands so lifting leaves never clip under spine!) */}
             <div
               ref={bookCoreRef}
               onPointerDown={handleBookPointerDown}
-              className={`book-core book-grab-surface relative flex-1 overflow-visible shadow-[0_0_0_1px_var(--paper-edge-seam)] ${
+              className={`book-core book-grab-surface relative z-20 flex-1 overflow-visible shadow-[0_0_0_1px_var(--paper-edge-seam)] ${
                 isGrabbing ? 'cursor-grabbing' : ''
               }`}
             >
@@ -402,33 +402,38 @@ export function BookStage({
                 const arch = Math.sin(easedT * Math.PI); // 0 -> 1 -> 0 across full turn
                 const isTurning = rawT > 0.001 && rawT < 0.999;
 
-                // Spine-locked natural paper flex!
-                // skewY keeps spine (x=0) 100% glued while curving the pulled bottom/top outer corner ahead
-                const liftZ = isTurning ? 16 * arch : 0;
+                // Spine-locked natural paper flex (subtle & organic so sheet stays cleanly inside book frame)
+                const liftZ = isTurning ? 12 * arch : 0;
                 const flexSkewY = isTurning
-                  ? (-3.6 * cornerBiasY - 1.6 * dragLiftY) * arch
+                  ? (-2.2 * cornerBiasY - 1.0 * dragLiftY) * arch
                   : 0;
                 const bowRotateX = isTurning
-                  ? (3.2 * cornerBiasY + 1.2 * dragLiftY) * arch
+                  ? (2.4 * cornerBiasY + 0.9 * dragLiftY) * arch
                   : 0;
 
                 // Dynamic curved corner peel flap size during initial lift (peaks around 20-35% turn)
                 const peelEnvelope = isTurning
-                  ? Math.sin(clamp(easedT / 0.56, 0, 1) * Math.PI)
+                  ? Math.sin(clamp(easedT / 0.54, 0, 1) * Math.PI)
                   : 0;
-                const peelSize = Math.round(peelEnvelope * (52 + Math.abs(cornerBiasY) * 34));
+                const peelW = Math.round(peelEnvelope * (58 + Math.abs(cornerBiasY) * 34));
+                const peelH = Math.round(peelW * 1.12);
                 const pullFromBottom = cornerBiasY >= 0;
+
+                // Exact diagonal clip-path cutaway so ZERO flat paper corner sticks out behind the folded flap!
+                const frontClipPath =
+                  peelW > 4
+                    ? pullFromBottom
+                      ? `polygon(0 0, 100% 0, 100% calc(100% - ${peelH}px), calc(100% - ${peelW}px) 100%, 0 100%)`
+                      : `polygon(0 0, calc(100% - ${peelW}px) 0, 100% ${peelH}px, 100% 100%, 0 100%)`
+                    : undefined;
 
                 // Rolling cylindrical paper-bend highlight position sweeping across the curved page
                 const bendCrestPos = (84 - easedT * 68).toFixed(1);
                 const bendAngle = (pullFromBottom ? -11 : 11) * arch;
 
-                // Dynamic soft organic outer corner curvature when sheet bows mid-air
-                const outerBottomRadius = isTurning && pullFromBottom ? Math.round(14 * arch) : 2;
-                const outerTopRadius = isTurning && !pullFromBottom ? Math.round(14 * arch) : 2;
-
+                // Active turning leaf sits at zIndex 40 (ALWAYS above center spine crease z-18 & headbands z-10!)
                 const zIndex = isTurning
-                  ? 30
+                  ? 40
                   : rawT <= 0.001
                     ? 15 - leafIndex
                     : 8 + leafIndex;
@@ -453,12 +458,11 @@ export function BookStage({
                   >
                     {/* FRONT FACE (Right side of spread `leafIndex`) */}
                     <div
-                      className="book-leaf-face book-leaf-front"
+                      className="book-leaf-face book-leaf-front rounded-r-[2px]"
                       style={{
                         visibility: rawT >= 0.999 ? 'hidden' : 'visible',
                         pointerEvents: frontInteractive ? 'auto' : 'none',
-                        borderTopRightRadius: `${outerTopRadius}px`,
-                        borderBottomRightRadius: `${outerBottomRadius}px`,
+                        clipPath: frontClipPath,
                         boxShadow: isTurning
                           ? `16px ${(pullFromBottom ? -10 : 10) * arch}px 36px rgba(42, 24, 10, ${(
                               arch * 0.36
@@ -477,38 +481,64 @@ export function BookStage({
                             background: `linear-gradient(${(90 + bendAngle).toFixed(1)}deg,
                               rgba(42, 24, 10, ${(0.08 * arch).toFixed(3)}) 0%,
                               rgba(42, 24, 10, ${(0.28 * arch).toFixed(3)}) ${Math.max(8, Number(bendCrestPos) - 24)}%,
-                              rgba(255, 250, 236, ${(0.44 * arch).toFixed(3)}) ${bendCrestPos}%,
+                              rgba(255, 250, 236, ${(0.42 * arch).toFixed(3)}) ${bendCrestPos}%,
                               rgba(42, 24, 10, ${(0.24 * arch).toFixed(3)}) ${Math.min(98, Number(bendCrestPos) + 18)}%,
                               rgba(42, 24, 10, ${(0.34 * arch).toFixed(3)}) 100%)`,
                           }}
                         />
                       )}
 
-                      {/* Physical curling corner flap peeking up under the hand during corner lift */}
-                      {peelSize > 6 && (
-                        <div
+                      {/* Curved SVG folded paper corner matched 1:1 to the exact clip-path cutaway! */}
+                      {peelW > 4 && (
+                        <svg
                           aria-hidden="true"
-                          className={`pointer-events-none absolute right-0 z-[31] ${
-                            pullFromBottom
-                              ? 'bottom-0 page-peel-flap-bottom-right'
-                              : 'top-0 page-peel-flap-top-right'
+                          viewBox="0 0 100 100"
+                          preserveAspectRatio="none"
+                          className={`pointer-events-none absolute right-0 z-[31] overflow-visible ${
+                            pullFromBottom ? 'bottom-0' : 'top-0'
                           }`}
                           style={{
-                            width: `${peelSize}px`,
-                            height: `${Math.round(peelSize * 1.15)}px`,
+                            width: `${peelW}px`,
+                            height: `${peelH}px`,
+                            filter: pullFromBottom
+                              ? 'drop-shadow(-5px -5px 9px rgba(20, 12, 5, 0.32))'
+                              : 'drop-shadow(-5px 5px 9px rgba(20, 12, 5, 0.32))',
                           }}
-                        />
+                        >
+                          <defs>
+                            <linearGradient
+                              id={`peelGrad-${leafIndex}-${pullFromBottom ? 'b' : 't'}`}
+                              x1={pullFromBottom ? '12%' : '12%'}
+                              y1={pullFromBottom ? '14%' : '86%'}
+                              x2="65%"
+                              y2="50%"
+                            >
+                              <stop offset="0%" stopColor="var(--peel-edge)" />
+                              <stop offset="48%" stopColor="var(--peel-highlight)" />
+                              <stop offset="86%" stopColor="var(--peel-mid)" />
+                              <stop offset="100%" stopColor="var(--peel-edge)" />
+                            </linearGradient>
+                          </defs>
+                          <path
+                            d={
+                              pullFromBottom
+                                ? 'M 0,100 Q 10,50 18,18 Q 52,10 100,0 Z'
+                                : 'M 0,0 Q 10,50 18,82 Q 52,90 100,100 Z'
+                            }
+                            fill={`url(#peelGrad-${leafIndex}-${pullFromBottom ? 'b' : 't'})`}
+                            stroke="var(--paper-edge-seam)"
+                            strokeWidth="1.2"
+                          />
+                        </svg>
                       )}
                     </div>
 
                     {/* BACK FACE (Left side of spread `leafIndex + 1`) */}
                     <div
-                      className="book-leaf-face book-leaf-back"
+                      className="book-leaf-face book-leaf-back rounded-l-[2px]"
                       style={{
                         visibility: rawT <= 0.001 ? 'hidden' : 'visible',
                         pointerEvents: backInteractive ? 'auto' : 'none',
-                        borderTopLeftRadius: `${outerTopRadius}px`,
-                        borderBottomLeftRadius: `${outerBottomRadius}px`,
                         boxShadow: isTurning
                           ? `-16px ${(pullFromBottom ? -10 : 10) * arch}px 36px rgba(42, 24, 10, ${(
                               arch * 0.34
@@ -526,7 +556,7 @@ export function BookStage({
                           style={{
                             background: `linear-gradient(${(90 - bendAngle).toFixed(1)}deg,
                               rgba(42, 24, 10, ${(0.3 * arch).toFixed(3)}) 0%,
-                              rgba(255, 250, 236, ${(0.36 * arch).toFixed(3)}) ${(100 - Number(bendCrestPos)).toFixed(1)}%,
+                              rgba(255, 250, 236, ${(0.34 * arch).toFixed(3)}) ${(100 - Number(bendCrestPos)).toFixed(1)}%,
                               rgba(42, 24, 10, ${(0.2 * arch).toFixed(3)}) ${Math.min(96, 100 - Number(bendCrestPos) + 22).toFixed(1)}%,
                               rgba(42, 24, 10, ${(0.06 * arch).toFixed(3)}) 100%)`,
                           }}
@@ -537,14 +567,14 @@ export function BookStage({
                 );
               })}
 
-              {/* Center recessed stitched book-spine crease + delicate thread marks */}
+              {/* Center recessed stitched book-spine crease + thread (z-18/19: ABOVE resting pages 1..15, BELOW turning leaf 40!) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-1/2 z-[32] w-[5px] -translate-x-1/2 bg-gradient-to-r from-[#2B180C]/34 via-black/48 to-[#2B180C]/28 dark:from-black/75 dark:via-black/95 dark:to-black/75"
+                className="pointer-events-none absolute inset-y-0 left-1/2 z-[18] w-[5px] -translate-x-1/2 bg-gradient-to-r from-[#2B180C]/34 via-black/48 to-[#2B180C]/28 dark:from-black/75 dark:via-black/95 dark:to-black/75"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-6 left-1/2 z-[33] w-[1px] -translate-x-1/2 opacity-40"
+                className="pointer-events-none absolute inset-y-6 left-1/2 z-[19] w-[1px] -translate-x-1/2 opacity-40"
                 style={{
                   backgroundImage:
                     'repeating-linear-gradient(to bottom, rgba(255,244,220,0.7) 0px, rgba(255,244,220,0.7) 14px, transparent 14px, transparent 42px)',

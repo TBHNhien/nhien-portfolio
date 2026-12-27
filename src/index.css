@@ -39,6 +39,9 @@
   --paper-edge-3: #D8C29C;
   --paper-edge-4: #C9AF85;
   --paper-edge-seam: rgba(102, 72, 40, 0.3);
+  --peel-edge: #D9C39D;
+  --peel-mid: #F3E6CC;
+  --peel-highlight: #FFFBF0;
 
   /* Rich Sepia-Espresso Editorial Ink & Classic Heirloom Accents (WCAG AAA) */
   --ink-primary: #2B1E14;
@@ -113,6 +116,9 @@ html.dark {
   --paper-edge-3: #1C1611;
   --paper-edge-4: #15100C;
   --paper-edge-seam: rgba(229, 198, 152, 0.2);
+  --peel-edge: #1E1712;
+  --peel-mid: #33281F;
+  --peel-highlight: #4E3E30;
 
   --ink-primary: #F3E9D8;
   --ink-secondary: #C5B49E;
