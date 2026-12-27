@@ -23,9 +23,8 @@ function clamp(v: number, min: number, max: number) {
 }
 
 function smoothPaperEase(t: number) {
-  // Responsive early corner lift combined with soft paper cushion landing
-  const cos = 0.5 - 0.5 * Math.cos(Math.PI * t);
-  return 0.42 * t + 0.58 * cos;
+  // Pure C1-continuous cosine ease (zero slope at t=0 and t=1) -> zero crease/kink when strips flatten!
+  return 0.5 - 0.5 * Math.cos(Math.PI * t);
 }
 
 /**
@@ -109,11 +108,15 @@ export function CurvedTurningLeaf({
     const backLeftCol = vertexShadeColor(vertexAngles[k + 1], 'back');
     const backRightCol = vertexShadeColor(vertexAngles[k], 'back');
 
-    const outerShadow =
+    // Outward-only soft edge shadow on the outermost strip (Front +X = outer right; Back -X = outer left!)
+    // Never casts inward onto Strip 8!
+    const frontOuterShadow =
       isOuter && arch > 0.02
-        ? `${direction === 'forward' ? 14 : -14}px 0 28px rgba(42, 24, 10, ${(
-            arch * 0.32
-          ).toFixed(3)})`
+        ? `14px 0 26px rgba(42, 24, 10, ${(arch * 0.28).toFixed(3)})`
+        : undefined;
+    const backOuterShadow =
+      isOuter && arch > 0.02
+        ? `-14px 0 26px rgba(42, 24, 10, ${(arch * 0.28).toFixed(3)})`
         : undefined;
 
     const stripTransform = isFirst
@@ -127,7 +130,7 @@ export function CurvedTurningLeaf({
           position: 'absolute',
           top: 0,
           bottom: 0,
-          left: isFirst ? '0%' : 'calc(100% - 0.85px)',
+          left: isFirst ? '0%' : 'calc(100% - 0.6px)',
           width: isFirst ? `${(100 / STRIP_COUNT).toFixed(4)}%` : '100%',
           transformOrigin: 'left center',
           transformStyle: 'preserve-3d',
@@ -145,7 +148,7 @@ export function CurvedTurningLeaf({
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transform: 'rotateY(0deg) translateZ(0.4px)',
-            boxShadow: outerShadow,
+            boxShadow: frontOuterShadow,
           }}
         >
           <div
@@ -179,7 +182,7 @@ export function CurvedTurningLeaf({
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transform: 'rotateY(180deg) translateZ(0.4px)',
-            boxShadow: outerShadow,
+            boxShadow: backOuterShadow,
           }}
         >
           <div
