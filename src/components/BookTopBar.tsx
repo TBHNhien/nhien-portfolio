@@ -29,11 +29,7 @@ export function BookTopBar({
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 sm:px-5">
       <div
-        className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 overflow-hidden rounded-2xl border px-3 py-2 shadow-[0_10px_30px_-14px_rgba(15,23,42,0.18)] backdrop-blur-xl transition-colors duration-400 sm:px-4"
-        style={{
-          backgroundColor: 'var(--glass-bar-bg)',
-          borderColor: 'var(--glass-bar-border)',
-        }}
+        className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 overflow-hidden rounded-2xl border border-[#5E4226]/16 bg-[#FCF8F0]/88 px-3 py-2 shadow-[0_10px_30px_-14px_rgba(42,24,10,0.2)] backdrop-blur-xl transition-colors duration-300 dark:border-[#E5C698]/20 dark:bg-[#14100D]/88 sm:px-4"
       >
         {/* Reading progress hairline at top edge of bar */}
         <div

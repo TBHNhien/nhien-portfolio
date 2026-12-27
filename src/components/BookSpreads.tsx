@@ -66,7 +66,7 @@ function BookPageShell({
 
   return (
     <div
-      className={`book-paper relative flex h-full w-full flex-col justify-between overflow-hidden text-[var(--ink-primary)] transition-colors duration-400 ${
+      className={`book-paper relative flex h-full w-full flex-col justify-between overflow-hidden text-[var(--ink-primary)] ${
         isLeft ? 'rounded-l-[2px]' : 'rounded-r-[2px]'
       }`}
     >
@@ -635,18 +635,18 @@ export function buildBookSpreads({
     {
       index: 0,
       left: (
-        <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[2px] bg-gradient-to-br from-[#0F3154] via-[#154572] to-[#0B233D] p-6 text-white dark:from-[#091529] dark:via-[#0F2342] dark:to-[#071121] xl:p-8">
+        <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[2px] bg-gradient-to-br from-[#3D2216] via-[#532F1F] to-[#26140D] p-6 text-[#FBF3E2] dark:from-[#21130C] dark:via-[#2F1B12] dark:to-[#160C07] xl:p-8">
           {/* Spine valley shadow along right edge */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-14 bg-gradient-to-l from-black/48 via-black/14 to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-14 bg-gradient-to-l from-black/52 via-black/16 to-transparent"
           />
 
-          {/* Embossed Architectural Hardware PCB & Software Foil Frame SVG */}
+          {/* Embossed Antique Gold-Foil Hardware PCB & Software Filigree Frame SVG */}
           <svg
             aria-hidden="true"
             viewBox="0 0 500 680"
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
             preserveAspectRatio="none"
           >
             <rect
@@ -654,56 +654,56 @@ export function buildBookSpreads({
               y="16"
               width="468"
               height="648"
-              rx="14"
+              rx="10"
               fill="none"
-              stroke="#7DD3FC"
-              strokeWidth="1"
-              strokeOpacity="0.55"
+              stroke="#E5BD6B"
+              strokeWidth="1.2"
+              strokeOpacity="0.65"
             />
             <rect
               x="24"
               y="24"
               width="452"
               height="632"
-              rx="10"
+              rx="6"
               fill="none"
-              stroke="#FCD34D"
-              strokeWidth="0.7"
+              stroke="#F3D99B"
+              strokeWidth="0.75"
               strokeOpacity="0.45"
               strokeDasharray="6 6"
             />
-            {/* Embossed PCB gold/cyan corner traces */}
+            {/* Embossed antique gold & jade circuit corner traces */}
             <path
               d="M 24 95 L 70 95 L 92 117 L 150 117"
               fill="none"
-              stroke="#38BDF8"
+              stroke="#F3D99B"
               strokeWidth="1.2"
               className="animate-dash-flow"
             />
-            <circle cx="150" cy="117" r="3" fill="#38BDF8" />
+            <circle cx="150" cy="117" r="3" fill="#F3D99B" />
             <path
               d="M 476 560 L 420 560 L 395 535 L 330 535"
               fill="none"
-              stroke="#34D399"
+              stroke="#5EEAD4"
               strokeWidth="1.2"
               className="animate-dash-flow"
             />
-            <circle cx="330" cy="535" r="3" fill="#34D399" />
+            <circle cx="330" cy="535" r="3" fill="#5EEAD4" />
           </svg>
 
-          {/* Soft sunlit foil shimmer orb */}
+          {/* Soft antique candlelight warm shimmer */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl"
+            className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-amber-400/18 blur-3xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 -right-12 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl"
+            className="pointer-events-none absolute -bottom-16 -right-12 h-64 w-64 rounded-full bg-emerald-400/12 blur-3xl"
           />
 
           {/* Top Edition Seal */}
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/35 bg-white/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-100 backdrop-blur-md">
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-950/35 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-100 backdrop-blur-md">
               <span className="relative flex h-2 w-2">
                 <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -717,43 +717,43 @@ export function buildBookSpreads({
 
           {/* Center Book Title Typography */}
           <div className="relative z-10 my-auto space-y-4 py-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-200/90">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/90">
               {lang === 'vi'
                 ? 'HỒ SƠ KỸ SƯ PHẦN MỀM & HẠ TẦNG'
                 : 'SOFTWARE & SYSTEMS MONOGRAPH'}
             </p>
-            <h1 className="font-serif text-4xl font-bold leading-[1.08] tracking-tight text-white xl:text-[44px]">
+            <h1 className="font-serif text-4xl font-bold leading-[1.08] tracking-tight text-[#FFF8EA] xl:text-[44px]">
               {PROFILE.fullName[lang]}
             </h1>
-            <div className="h-[2px] w-20 bg-gradient-to-r from-amber-300 via-sky-300 to-emerald-300" />
-            <p className="font-display text-sm font-semibold text-sky-100 xl:text-[15px]">
+            <div className="h-[2px] w-20 bg-gradient-to-r from-amber-300 via-yellow-200 to-teal-300" />
+            <p className="font-display text-sm font-semibold text-amber-100 xl:text-[15px]">
               {PROFILE.role[lang]}
             </p>
-            <p className="max-w-md text-xs leading-relaxed text-slate-200/90 xl:text-[13px]">
+            <p className="max-w-md text-xs leading-relaxed text-amber-50/85 xl:text-[13px]">
               {PROFILE.heroTagline[lang]}
             </p>
 
             {/* Dual Hardware + Software Foil Pillars */}
             <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <div className="rounded-xl border border-white/15 bg-white/8 p-2.5 backdrop-blur-sm">
-                <div className="flex items-center gap-1.5 text-sky-300">
+              <div className="rounded-xl border border-amber-200/20 bg-black/20 p-2.5 backdrop-blur-sm">
+                <div className="flex items-center gap-1.5 text-amber-300">
                   <Code size={15} weight="bold" />
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-wider">
                     Software Stack
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-100/90">
+                <p className="mt-1 text-[11px] text-amber-50/90">
                   .NET Core · PHP · React 19 · Azure OpenAI
                 </p>
               </div>
-              <div className="rounded-xl border border-white/15 bg-white/8 p-2.5 backdrop-blur-sm">
-                <div className="flex items-center gap-1.5 text-emerald-300">
+              <div className="rounded-xl border border-amber-200/20 bg-black/20 p-2.5 backdrop-blur-sm">
+                <div className="flex items-center gap-1.5 text-teal-300">
                   <Cpu size={15} weight="bold" />
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-wider">
                     Hardware & Infra
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-100/90">
+                <p className="mt-1 text-[11px] text-amber-50/90">
                   Ubuntu VPS · Docker · DrayTek VPN · CCTV
                 </p>
               </div>
@@ -775,16 +775,16 @@ export function buildBookSpreads({
                 href={PROFILE.cvPaths[lang]}
                 download
                 variant="secondary"
-                className="!rounded-xl !border-white/25 !bg-white/12 !px-3.5 !py-2.5 !text-white text-xs backdrop-blur-md hover:!border-sky-300 hover:!bg-white/20"
+                className="!rounded-xl !border-amber-200/30 !bg-amber-950/35 !px-3.5 !py-2.5 !text-amber-50 text-xs backdrop-blur-md hover:!border-amber-300 hover:!bg-amber-900/45"
               >
                 <DownloadSimple size={15} weight="bold" />
                 <span>{UI_COPY[lang].hero.ctaSecondary}</span>
               </TactileButton>
             </div>
-            <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-2.5 font-mono text-[10px] text-sky-200/80">
+            <div className="flex items-center justify-between gap-2 border-t border-amber-200/20 pt-2.5 font-mono text-[10px] text-amber-200/80">
               <span className="whitespace-nowrap">p. 01 · HARDCOVER</span>
               <span className="hidden whitespace-nowrap lg:inline">
-                {lang === 'vi' ? 'Cuộn chuột để lật trang ↓' : 'Scroll to turn pages ↓'}
+                {lang === 'vi' ? 'Cuộn chuột hoặc giữ kéo để lật ↓' : 'Scroll or drag page to flip ↓'}
               </span>
               <span className="whitespace-nowrap lg:hidden">
                 {lang === 'vi' ? 'Vuốt xuống để đọc tiếp ↓' : 'Swipe down to read ↓'}
@@ -1288,7 +1288,7 @@ export function buildBookSpreads({
         >
           <div className="flex h-full flex-col justify-between gap-3">
             {/* Editorial Closing Invitation */}
-            <div className="rounded-2xl border border-[var(--paper-border-strong)] bg-gradient-to-br from-[#EFF7FF] via-white to-[#ECFDF5] p-4 dark:from-[#10233E] dark:via-[#122038] dark:to-[#0C2621]">
+            <div className="rounded-2xl border border-[var(--paper-border-strong)] bg-gradient-to-br from-[#FBF4E4] via-[#F7ECDA] to-[#EDE2CC] p-4 dark:from-[#261D15] dark:via-[#1F1813] dark:to-[#181B18]">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--paper-card)] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-primary)] shadow-xs">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
                 {lang === 'vi' ? 'CHƯƠNG CUỐI · SẴN SÀNG HỢP TÁC' : 'FINAL CHAPTER · READY TO COLLABORATE'}

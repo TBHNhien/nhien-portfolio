@@ -109,6 +109,25 @@ export function App() {
   const bookProgress = scrollProgress * TOTAL_LEAVES; // Continuous 0..6
   const activeSpread = Math.min(TOTAL_SPREADS - 1, Math.max(0, Math.round(bookProgress)));
 
+  const setImmediateProgress = useCallback((nextBookProgress: number) => {
+    const clampedBook = Math.max(0, Math.min(TOTAL_LEAVES, nextBookProgress));
+    const ratio = clampedBook / TOTAL_LEAVES;
+    setScrollProgress(ratio);
+
+    if (window.innerWidth >= 1024) {
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      const targetY = ratio * maxScroll;
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetY, { immediate: true });
+      } else {
+        window.scrollTo({ top: targetY, behavior: 'auto' });
+      }
+    }
+  }, []);
+
   const jumpToSpread = useCallback((spreadIndex: number) => {
     const targetIdx = Math.max(0, Math.min(TOTAL_SPREADS - 1, spreadIndex));
     const isDesktop = window.innerWidth >= 1024;
@@ -120,7 +139,7 @@ export function App() {
       );
       const targetY = (targetIdx / TOTAL_LEAVES) * maxScroll;
       if (lenisRef.current) {
-        lenisRef.current.scrollTo(targetY, { duration: 1.05 });
+        lenisRef.current.scrollTo(targetY, { duration: 0.92 });
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' });
       }
@@ -164,7 +183,7 @@ export function App() {
   );
 
   return (
-    <div className="relative min-h-screen">
+    <div data-theme={theme} className="relative min-h-screen">
       {/* Bright Light / Midnight Dark Hardware + Software Studio Desk Backdrop */}
       <StudioBackdrop theme={theme} scrollProgress={scrollProgress} />
 
@@ -179,13 +198,14 @@ export function App() {
         onJumpToSpread={jumpToSpread}
       />
 
-      {/* Desktop 3D Scroll-Driven Open-Book Experience */}
+      {/* Desktop 3D Scroll-Driven & Click-Drag Open-Book Experience */}
       <BookStage
         lang={lang}
         spreads={spreads}
         bookProgress={bookProgress}
         activeSpread={activeSpread}
         onJumpToSpread={jumpToSpread}
+        onDragProgress={setImmediateProgress}
       />
 
       {/* Mobile & Tablet Responsive Book Folio Stack */}

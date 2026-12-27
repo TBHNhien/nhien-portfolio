@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, MouseScroll } from '@phosphor-icons/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, HandGrabbing, MouseScroll } from '@phosphor-icons/react';
 import { BOOK_CHAPTERS, TOTAL_LEAVES, TOTAL_SPREADS } from '../data/bookChapters';
 import { Lang } from '../data/portfolioData';
 import { SpreadPair } from './BookSpreads';
@@ -10,6 +11,7 @@ interface BookStageProps {
   bookProgress: number; // Continuous 0..6
   activeSpread: number; // Rounded 0..6
   onJumpToSpread: (index: number) => void;
+  onDragProgress: (nextBookProgress: number) => void;
 }
 
 function clamp(v: number, min: number, max: number) {
@@ -17,14 +19,14 @@ function clamp(v: number, min: number, max: number) {
 }
 
 function organicPageEase(t: number) {
-  // Blended linear + cosine ease so pages react immediately to slight scroll and land softly
+  // Blended linear + cosine ease so pages react immediately to slight scroll/drag and land softly
   const cosine = 0.5 - 0.5 * Math.cos(Math.PI * t);
   return 0.28 * t + 0.72 * cosine;
 }
 
 /**
- * Renders 4 realistic stepped ivory/obsidian physical paper layers fanning gently outward
- * with vertical recession and curved barrel sheen — replacing flat harsh striped borders.
+ * Renders 4 realistic stepped vintage parchment / espresso physical paper layers
+ * fanning gently outward with vertical recession and curved barrel sheen.
  */
 function SteppedPaperEdge({
   side,
@@ -34,7 +36,6 @@ function SteppedPaperEdge({
   thicknessRatio: number; // 0..1
 }) {
   const isLeft = side === 'left';
-  // Total physical fanned block width ranges smoothly from 5px (thin) to 20px (full stack)
   const totalWidth = 5 + thicknessRatio * 15;
   const layers = [
     { insetY: 0, bg: 'var(--paper-edge-1)', weight: 0.28 },
@@ -43,7 +44,6 @@ function SteppedPaperEdge({
     { insetY: 4.5, bg: 'var(--paper-edge-4)', weight: 0.22 },
   ];
 
-  // Accumulate widths from inner (closest to open page) to outer (closest to hardcover board)
   let offset = 0;
 
   return (
@@ -73,13 +73,12 @@ function SteppedPaperEdge({
               borderBottom: '1px solid var(--paper-edge-seam)',
               borderRadius: isLeft ? '2px 0 0 2px' : '0 2px 2px 0',
               boxShadow: isLeft
-                ? '-1px 0 3px rgba(15, 23, 42, 0.14)'
-                : '1px 0 3px rgba(15, 23, 42, 0.14)',
+                ? '-1px 0 3px rgba(42, 24, 10, 0.16)'
+                : '1px 0 3px rgba(42, 24, 10, 0.16)',
             }}
           />
         );
       })}
-      {/* Soft top-to-bottom 3D barrel highlight over the stacked paper rim */}
       <div
         className="paper-fan-sheen pointer-events-none absolute inset-0 z-10"
         style={{
@@ -96,7 +95,131 @@ export function BookStage({
   bookProgress,
   activeSpread,
   onJumpToSpread,
+  onDragProgress,
 }: BookStageProps) {
+  const bookCoreRef = useRef<HTMLDivElement | null>(null);
+  const [isGrabbing, setIsGrabbing] = useState(false);
+
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startProgress: number;
+    currentProgress: number;
+    lastX: number;
+    lastTime: number;
+    velocityX: number;
+    hasDragged: boolean;
+    pageSpan: number;
+  }>({
+    active: false,
+    startX: 0,
+    startProgress: 0,
+    currentProgress: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocityX: 0,
+    hasDragged: false,
+    pageSpan: 420,
+  });
+
+  // Sync grabbing-hand cursor globally while mouse button is held down on book
+  useEffect(() => {
+    document.body.classList.toggle('book-grabbing-active', isGrabbing);
+    return () => {
+      document.body.classList.remove('book-grabbing-active');
+    };
+  }, [isGrabbing]);
+
+  // Global pointermove / pointerup listeners for smooth continuous click-and-drag page flipping
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const state = dragStateRef.current;
+      if (!state.active) return;
+
+      const dx = e.clientX - state.startX;
+      if (Math.abs(dx) > 4) {
+        state.hasDragged = true;
+      }
+
+      const now = performance.now();
+      const dt = Math.max(1, now - state.lastTime);
+      state.velocityX = (e.clientX - state.lastX) / dt; // px/ms
+      state.lastX = e.clientX;
+      state.lastTime = now;
+
+      if (!state.hasDragged) return;
+
+      // Drag right-to-left (dx < 0) turns page forward; drag left-to-right (dx > 0) turns back
+      const nextProgress = clamp(
+        state.startProgress - dx / state.pageSpan,
+        0,
+        TOTAL_LEAVES
+      );
+      state.currentProgress = nextProgress;
+      onDragProgress(nextProgress);
+    };
+
+    const finishDrag = () => {
+      const state = dragStateRef.current;
+      if (!state.active) return;
+      state.active = false;
+      setIsGrabbing(false);
+
+      if (!state.hasDragged) return;
+
+      const deltaProgress = state.currentProgress - state.startProgress;
+      const vx = state.velocityX;
+      let targetSpread = Math.round(state.currentProgress);
+
+      if (deltaProgress > 0.14 || vx < -0.45) {
+        targetSpread = Math.min(
+          TOTAL_SPREADS - 1,
+          Math.max(Math.round(state.currentProgress), Math.floor(state.startProgress) + 1)
+        );
+      } else if (deltaProgress < -0.14 || vx > 0.45) {
+        targetSpread = Math.max(
+          0,
+          Math.min(Math.round(state.currentProgress), Math.ceil(state.startProgress) - 1)
+        );
+      }
+
+      onJumpToSpread(targetSpread);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', finishDrag);
+    };
+  }, [onDragProgress, onJumpToSpread]);
+
+  const handleBookPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return; // Left mouse button only
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
+      return; // Preserve all clickable controls inside pages
+    }
+
+    e.preventDefault(); // Prevent native text selection so grabbing-hand drag is immediate & silky
+    const coreWidth = bookCoreRef.current?.clientWidth ?? 1000;
+    const now = performance.now();
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startProgress: bookProgress,
+      currentProgress: bookProgress,
+      lastX: e.clientX,
+      lastTime: now,
+      velocityX: 0,
+      hasDragged: false,
+      pageSpan: Math.max(260, coreWidth * 0.42),
+    };
+    setIsGrabbing(true);
+  };
+
   const leftRatio = clamp(bookProgress / TOTAL_LEAVES, 0, 1);
   const rightRatio = clamp((TOTAL_LEAVES - bookProgress) / TOTAL_LEAVES, 0, 1);
 
@@ -109,33 +232,33 @@ export function BookStage({
       className="relative z-10 hidden lg:block"
       style={{ height: '640vh' }}
     >
-      {/* Sticky full-viewport stage keeping the open book centered as user scrolls */}
+      {/* Sticky full-viewport stage keeping the open book centered as user scrolls or drags */}
       <div className="sticky top-0 flex h-screen w-full flex-col items-center justify-between px-6 pb-4 pt-[72px] xl:px-10">
         {/* Centered 3D Open-Book Assembly + Protruding Bookmark Ribbons */}
         <div className="book-scene relative my-auto flex w-full max-w-[1260px] items-center justify-center pr-28 xl:pr-32">
-          {/* Sculpted gull-wing ambient shadow resting on the studio desk beneath the book */}
+          {/* Sculpted gull-wing ambient shadow resting on the desk beneath the book */}
           <div
             aria-hidden="true"
             className="book-desk-shadow pointer-events-none absolute -bottom-5 left-4 right-32 h-12 rounded-full blur-xl xl:right-36"
           />
 
-          {/* Hardcover Outer Case (authentic cloth overhang boards + central spine ridge) */}
+          {/* Classic Heirloom Hardcover Outer Case */}
           <div
             className="book-hardcover relative flex w-full items-stretch rounded-[12px] px-[10px] py-[11px] transition-shadow duration-500 xl:px-[13px] xl:py-[13px]"
             style={{ height: 'min(calc(100vh - 154px), 706px)' }}
           >
-            {/* Subtle embossed gold/sky hairline inner endpaper perimeter on the hardcover board */}
+            {/* Embossed antique gold inner endpaper perimeter on the hardcover board */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-[4px] rounded-[9px] border border-white/12 dark:border-sky-300/12"
+              className="pointer-events-none absolute inset-[4px] rounded-[9px] border border-amber-200/20 dark:border-amber-300/15"
             />
 
-            {/* Top & Bottom Curved Spine Binding Ridge + Authentic Woven Headband */}
+            {/* Top & Bottom Curved Vintage Leather Spine Ridge + Authentic Woven Headband */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-[3px] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center"
             >
-              <div className="h-[6px] w-14 rounded-t-full bg-gradient-to-b from-[#0A1F36] to-[#123354] shadow-sm dark:from-[#040A15] dark:to-[#0C1B33]" />
+              <div className="h-[6px] w-14 rounded-t-full bg-gradient-to-b from-[#2A170E] to-[#4A2C1D] shadow-sm dark:from-[#120A06] dark:to-[#291810]" />
               <div className="book-headband h-[5px] w-9 rounded-t-[2px]" />
             </div>
             <div
@@ -143,10 +266,10 @@ export function BookStage({
               className="pointer-events-none absolute -bottom-[3px] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center"
             >
               <div className="book-headband h-[5px] w-9 rounded-b-[2px]" />
-              <div className="h-[6px] w-14 rounded-b-full bg-gradient-to-t from-[#08192C] to-[#123354] shadow-sm dark:from-[#040A15] dark:to-[#0C1B33]" />
+              <div className="h-[6px] w-14 rounded-b-full bg-gradient-to-t from-[#24130B] to-[#4A2C1D] shadow-sm dark:from-[#120A06] dark:to-[#291810]" />
             </div>
 
-            {/* Luxury Satin Bookmark Ribbon draping softly from the bottom of the center spine */}
+            {/* Classic Satin Crimson-Burgundy Bookmark Ribbon draping softly below center spine */}
             <div
               aria-hidden="true"
               className="book-satin-ribbon pointer-events-none absolute -bottom-6 left-1/2 z-20 h-8 w-3.5 -translate-x-[35%] transition-transform duration-500"
@@ -155,12 +278,18 @@ export function BookStage({
               }}
             />
 
-            {/* Left stepped multi-layer physical paper edge */}
+            {/* Left stepped multi-layer vintage parchment paper edge */}
             <SteppedPaperEdge side="left" thicknessRatio={leftRatio} />
 
-            {/* Inner 2-page 3D Open-Book Core (Direct perspective host + normal 2D z-index stacking) */}
-            <div className="book-core relative flex-1 overflow-visible shadow-[0_0_0_1px_var(--paper-edge-seam)]">
-              {/* BASE LEFT PAGE (Spread 0 Left — Hardcover Frontispiece Plate) */}
+            {/* Inner 2-page 3D Open-Book Core — supports both Scroll & Click-and-Hold Grab Drag! */}
+            <div
+              ref={bookCoreRef}
+              onPointerDown={handleBookPointerDown}
+              className={`book-core book-grab-surface relative flex-1 overflow-visible shadow-[0_0_0_1px_var(--paper-edge-seam)] ${
+                isGrabbing ? 'cursor-grabbing' : ''
+              }`}
+            >
+              {/* BASE LEFT PAGE (Spread 0 Left — Heirloom Leather Frontispiece Plate) */}
               <div
                 className="absolute inset-y-0 left-0 w-1/2 overflow-hidden rounded-l-[2px]"
                 style={{
@@ -188,8 +317,8 @@ export function BookStage({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 z-[22] rounded-[2px]"
                   style={{
-                    background: `radial-gradient(ellipse 46% 95% at 50% 50%, rgba(15, 23, 42, ${(
-                      castShadowIntensity * 0.24
+                    background: `radial-gradient(ellipse 46% 95% at 50% 50%, rgba(42, 24, 10, ${(
+                      castShadowIntensity * 0.28
                     ).toFixed(3)}) 0%, transparent 72%)`,
                   }}
                 />
@@ -209,8 +338,8 @@ export function BookStage({
                     ? 15 - leafIndex
                     : 8 + leafIndex;
 
-                const frontInteractive = !isTurning && activeSpread === leafIndex;
-                const backInteractive = !isTurning && activeSpread === leafIndex + 1;
+                const frontInteractive = !isTurning && !isGrabbing && activeSpread === leafIndex;
+                const backInteractive = !isTurning && !isGrabbing && activeSpread === leafIndex + 1;
 
                 return (
                   <div
@@ -219,6 +348,7 @@ export function BookStage({
                     style={{
                       zIndex,
                       transform: `rotateY(${angle.toFixed(2)}deg)`,
+                      willChange: isTurning || isGrabbing ? 'transform' : 'auto',
                       pointerEvents: 'none',
                     }}
                   >
@@ -229,20 +359,19 @@ export function BookStage({
                         visibility: rawT >= 0.999 ? 'hidden' : 'visible',
                         pointerEvents: frontInteractive ? 'auto' : 'none',
                         boxShadow: isTurning
-                          ? `14px 0 34px rgba(15, 23, 42, ${(turnIntensity * 0.3).toFixed(3)})`
+                          ? `14px 0 34px rgba(42, 24, 10, ${(turnIntensity * 0.34).toFixed(3)})`
                           : undefined,
                       }}
                     >
                       {spreads[leafIndex].right}
 
-                      {/* Realistic paper darkening/curve lighting as front face lifts */}
                       {turnIntensity > 0.01 && (
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 z-30"
                           style={{
                             background:
-                              'linear-gradient(to left, rgba(15, 23, 42, 0.26) 0%, rgba(15, 23, 42, 0.06) 45%, rgba(255, 255, 255, 0.16) 100%)',
+                              'linear-gradient(to left, rgba(42, 24, 10, 0.28) 0%, rgba(42, 24, 10, 0.06) 45%, rgba(255, 248, 232, 0.18) 100%)',
                             opacity: turnIntensity * 0.9,
                           }}
                         />
@@ -256,20 +385,19 @@ export function BookStage({
                         visibility: rawT <= 0.001 ? 'hidden' : 'visible',
                         pointerEvents: backInteractive ? 'auto' : 'none',
                         boxShadow: isTurning
-                          ? `-14px 0 34px rgba(15, 23, 42, ${(turnIntensity * 0.28).toFixed(3)})`
+                          ? `-14px 0 34px rgba(42, 24, 10, ${(turnIntensity * 0.32).toFixed(3)})`
                           : undefined,
                       }}
                     >
                       {spreads[leafIndex + 1].left}
 
-                      {/* Realistic paper highlight/shadow as back face lands onto left stack */}
                       {turnIntensity > 0.01 && (
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 z-30"
                           style={{
                             background:
-                              'linear-gradient(to right, rgba(15, 23, 42, 0.22) 0%, rgba(255, 255, 255, 0.18) 55%, rgba(15, 23, 42, 0.06) 100%)',
+                              'linear-gradient(to right, rgba(42, 24, 10, 0.24) 0%, rgba(255, 248, 232, 0.2) 55%, rgba(42, 24, 10, 0.06) 100%)',
                             opacity: turnIntensity * 0.85,
                           }}
                         />
@@ -282,14 +410,14 @@ export function BookStage({
               {/* Center recessed stitched book-spine crease + delicate thread marks */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-1/2 z-[32] w-[5px] -translate-x-1/2 bg-gradient-to-r from-slate-900/28 via-black/40 to-slate-900/24 dark:from-black/75 dark:via-black/95 dark:to-black/75"
+                className="pointer-events-none absolute inset-y-0 left-1/2 z-[32] w-[5px] -translate-x-1/2 bg-gradient-to-r from-[#2B180C]/34 via-black/48 to-[#2B180C]/28 dark:from-black/75 dark:via-black/95 dark:to-black/75"
               />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-6 left-1/2 z-[33] w-[1px] -translate-x-1/2 opacity-40"
                 style={{
                   backgroundImage:
-                    'repeating-linear-gradient(to bottom, rgba(255,255,255,0.65) 0px, rgba(255,255,255,0.65) 14px, transparent 14px, transparent 42px)',
+                    'repeating-linear-gradient(to bottom, rgba(255,244,220,0.7) 0px, rgba(255,244,220,0.7) 14px, transparent 14px, transparent 42px)',
                 }}
               />
 
@@ -316,7 +444,7 @@ export function BookStage({
               )}
             </div>
 
-            {/* Right stepped multi-layer physical paper edge */}
+            {/* Right stepped multi-layer vintage parchment paper edge */}
             <SteppedPaperEdge side="right" thicknessRatio={rightRatio} />
 
             {/* Die-cut Right-Edge Index Bookmark Tabs tucked flush into the book edge */}
@@ -333,8 +461,8 @@ export function BookStage({
                     onClick={() => onJumpToSpread(ch.spreadIndex)}
                     className={`group relative flex w-[122px] cursor-pointer items-center gap-1.5 rounded-r-lg border border-l-0 py-2 pl-3 pr-2.5 text-left font-mono text-[10.5px] font-semibold transition-all duration-200 active:scale-[0.97] ${
                       isActive
-                        ? 'translate-x-1 text-white shadow-[4px_4px_12px_-2px_rgba(15,23,42,0.28)]'
-                        : 'translate-x-0 bg-[var(--paper-card)] text-[var(--ink-secondary)] shadow-[inset_6px_0_8px_-6px_rgba(15,23,42,0.24),2px_3px_8px_-3px_rgba(15,23,42,0.16)] hover:translate-x-1 hover:text-[var(--ink-primary)]'
+                        ? 'translate-x-1 text-white shadow-[4px_4px_12px_-2px_rgba(42,24,10,0.32)]'
+                        : 'translate-x-0 bg-[var(--paper-card)] text-[var(--ink-secondary)] shadow-[inset_6px_0_8px_-6px_rgba(42,24,10,0.26),2px_3px_8px_-3px_rgba(42,24,10,0.16)] hover:translate-x-1 hover:text-[var(--ink-primary)]'
                     }`}
                     style={
                       isActive
@@ -361,13 +489,9 @@ export function BookStage({
           </div>
         </div>
 
-        {/* Bottom Floating Tactile Book Navigation & Scroll Guidance Bar */}
+        {/* Bottom Floating Tactile Book Navigation & Scroll/Drag Guidance Bar */}
         <div
-          className="flex w-full max-w-2xl items-center justify-between gap-3 rounded-full border px-3 py-1.5 shadow-[0_12px_30px_-14px_rgba(15,23,42,0.22)] backdrop-blur-xl transition-colors duration-400"
-          style={{
-            backgroundColor: 'var(--glass-bar-bg)',
-            borderColor: 'var(--glass-bar-border)',
-          }}
+          className="flex w-full max-w-2xl items-center justify-between gap-3 rounded-full border border-[#5E4226]/16 bg-[#FCF8F0]/88 px-3 py-1.5 shadow-[0_12px_30px_-14px_rgba(42,24,10,0.22)] backdrop-blur-xl transition-colors duration-300 dark:border-[#E5C698]/20 dark:bg-[#14100D]/88"
         >
           <TactileButton
             variant="ghost"
@@ -380,7 +504,7 @@ export function BookStage({
             <span>{lang === 'vi' ? 'Trang trước' : 'Prev'}</span>
           </TactileButton>
 
-          {/* Center Chapter Dots + Subtle Scroll Hint */}
+          {/* Center Chapter Dots + Live Grabbing / Scroll Hint */}
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center gap-1.5">
               {BOOK_CHAPTERS.map((ch) => {
@@ -393,24 +517,43 @@ export function BookStage({
                     aria-label={ch.fullTitle[lang]}
                     title={`${ch.fullTitle[lang]} (p.${ch.pages})`}
                     className={`h-2 cursor-pointer rounded-full transition-all duration-200 ${
-                      isActive ? 'w-7' : 'w-2 bg-slate-400/45 hover:bg-[var(--accent-primary)]/70'
+                      isActive ? 'w-7' : 'w-2 bg-amber-900/25 hover:bg-[var(--accent-primary)]/70 dark:bg-amber-200/25'
                     }`}
                     style={isActive ? { backgroundColor: ch.ribbonColor } : undefined}
                   />
                 );
               })}
             </div>
-            <p className="flex items-center gap-1 font-mono text-[10px] text-[var(--ink-muted)]">
-              <MouseScroll size={12} weight="duotone" className="text-[var(--accent-primary)]" />
-              <span>
-                {activeSpread < TOTAL_SPREADS - 1
-                  ? lang === 'vi'
-                    ? 'Lăn chuột nhẹ xuống để mở từng trang sách 3D'
-                    : 'Scroll smoothly down to turn each 3D page'
-                  : lang === 'vi'
-                    ? 'Trang cuối cuốn sách · Lăn lên hoặc bấm bìa để xem lại'
-                    : 'Final spread · Scroll up or flip back to cover'}
-              </span>
+            <p
+              className={`flex items-center gap-1.5 font-mono text-[10px] transition-colors ${
+                isGrabbing
+                  ? 'font-semibold text-[var(--accent-amber)]'
+                  : 'text-[var(--ink-muted)]'
+              }`}
+            >
+              {isGrabbing ? (
+                <>
+                  <HandGrabbing size={13} weight="fill" className="text-[var(--accent-amber)]" />
+                  <span>
+                    {lang === 'vi'
+                      ? 'Đang nắm trang sách — kéo trái / phải để lật...'
+                      : 'Grabbing page — drag left / right to turn...'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <MouseScroll size={12} weight="duotone" className="text-[var(--accent-primary)]" />
+                  <span>
+                    {activeSpread < TOTAL_SPREADS - 1
+                      ? lang === 'vi'
+                        ? 'Lăn chuột hoặc nhấn giữ kéo ngang để lật trang 3D'
+                        : 'Scroll or click & drag horizontally to turn pages'
+                      : lang === 'vi'
+                        ? 'Trang cuối · Lăn lên hoặc giữ kéo sang phải để xem lại'
+                        : 'Final spread · Scroll up or drag right to turn back'}
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
