@@ -15,7 +15,7 @@ const CODE_TOKENS = [
 /**
  * Bright White Matrix Programming Code Rain (Light Mode)
  * & Midnight Emerald-Cyan Matrix Rain (Dark Mode) rendered on high-DPI Canvas,
- * layered gently with subtle Hardware PCB perimeter traces.
+ * tuned for vivid visibility on both Desktop wide margins and Mobile viewports.
  */
 export function StudioBackdrop({ theme, scrollProgress }: StudioBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -28,9 +28,11 @@ export function StudioBackdrop({ theme, scrollProgress }: StudioBackdropProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Gentle slowdown instead of freezing completely when OS reduced-motion is enabled (e.g. Windows RDP/Visual Effects)
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fontSize = 15;
-    const columnGap = 24;
+    const rowHeight = fontSize + 5;
+    const columnGap = 21;
     let width = 0;
     let height = 0;
     let columns = 0;
@@ -40,59 +42,26 @@ export function StudioBackdrop({ theme, scrollProgress }: StudioBackdropProps) {
     let rafId = 0;
     let lastTime = 0;
 
-    // Harmonious coding colors against pure bright white vs deep obsidian
+    // Crisp, vivid programming token colors against pure white (Light) vs deep obsidian (Dark)
     const lightColors = [
-      { head: '#0369A1', trail: 'rgba(2, 132, 199, 0.56)' },   // Sapphire Tech Blue
-      { head: '#047857', trail: 'rgba(5, 150, 105, 0.54)' },   // Emerald Matrix Jade
-      { head: '#0E7490', trail: 'rgba(14, 116, 144, 0.50)' },  // Crisp Teal Cyan
-      { head: '#B45309', trail: 'rgba(180, 105, 20, 0.48)' },  // Warm Vintage Brass Gold
+      { head: '#0369A1', trail: 'rgba(2, 132, 199, 0.80)' },   // Sapphire Tech Blue
+      { head: '#047857', trail: 'rgba(5, 150, 105, 0.78)' },   // Emerald Matrix Jade
+      { head: '#0E7490', trail: 'rgba(8, 145, 178, 0.74)' },   // Crisp Teal Cyan
+      { head: '#B45309', trail: 'rgba(180, 83, 9, 0.70)' },    // Warm Vintage Brass Gold
     ];
 
     const darkColors = [
-      { head: '#86EFAC', trail: 'rgba(34, 197, 94, 0.62)' },   // Neon Matrix Green
-      { head: '#7DD3FC', trail: 'rgba(56, 189, 248, 0.58)' },  // Electric Cyan
-      { head: '#5EEAD4', trail: 'rgba(45, 212, 191, 0.54)' },  // Luminous Teal
-      { head: '#FDE68A', trail: 'rgba(245, 158, 11, 0.50)' },  // Warm Vintage Amber
+      { head: '#BBF7D0', trail: 'rgba(34, 197, 94, 0.82)' },   // Neon Matrix Green
+      { head: '#BAE6FD', trail: 'rgba(56, 189, 248, 0.78)' },  // Electric Cyan
+      { head: '#99F6E4', trail: 'rgba(45, 212, 191, 0.74)' },  // Luminous Teal
+      { head: '#FDE68A', trail: 'rgba(245, 158, 11, 0.70)' },  // Warm Vintage Amber
     ];
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      columns = Math.ceil(width / columnGap) + 1;
-      drops = Array.from({ length: columns }, () => Math.random() * -(height / fontSize) * 1.1);
-      speeds = Array.from({ length: columns }, () => 0.42 + Math.random() * 0.62);
-      // Mostly sapphire/emerald/teal with ~15% warm antique gold highlights matching the vintage book
-      palettes = Array.from({ length: columns }, () => {
-        const r = Math.random();
-        if (r < 0.36) return 0;
-        if (r < 0.72) return 1;
-        if (r < 0.87) return 2;
-        return 3;
-      });
-
-      // Prime clean base fill immediately
-      ctx.fillStyle = isLight ? '#F8FAFC' : '#070B12';
-      ctx.fillRect(0, 0, width, height);
-
-      // Pre-warm rain so columns are already gracefully falling on first paint
-      const warmSteps = prefersReduced ? 36 : 44;
-      for (let s = 0; s < warmSteps; s++) {
-        drawStep(1);
-      }
-    };
 
     const drawStep = (dtFactor: number) => {
       const activePalette = isLight ? lightColors : darkColors;
 
-      // Soft translucent fade veil for crisp Matrix tails on pure white (or dark) background
-      ctx.fillStyle = isLight ? 'rgba(248, 250, 252, 0.14)' : 'rgba(7, 11, 18, 0.16)';
+      // Gentle veil fade produces long, lush Matrix code streams across the full screen height
+      ctx.fillStyle = isLight ? 'rgba(248, 250, 252, 0.075)' : 'rgba(7, 11, 18, 0.085)';
       ctx.fillRect(0, 0, width, height);
 
       ctx.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
@@ -105,47 +74,78 @@ export function StudioBackdrop({ theme, scrollProgress }: StudioBackdropProps) {
 
         if (currRow !== prevRow && currRow >= 0) {
           const x = i * columnGap + columnGap * 0.5;
-          const y = currRow * (fontSize + 5);
+          const y = currRow * rowHeight;
           const colorSet = activePalette[palettes[i]];
 
-          // Slightly paint previous glyph in softer trail tone so the newest lead glyph pops crisply
           if (prevRow >= 0) {
             const prevGlyph = CODE_TOKENS[(i * 7 + prevRow * 13) % CODE_TOKENS.length];
             ctx.fillStyle = colorSet.trail;
-            ctx.fillText(prevGlyph, x, prevRow * (fontSize + 5));
+            ctx.fillText(prevGlyph, x, prevRow * rowHeight);
           }
 
-          // Lead bright character at tip of stream
           const glyph = CODE_TOKENS[Math.floor(Math.random() * CODE_TOKENS.length)];
           ctx.fillStyle = colorSet.head;
           ctx.fillText(glyph, x, y);
 
-          if (y > height + 40 && Math.random() > 0.94) {
-            drops[i] = -Math.random() * 14;
-            speeds[i] = 0.42 + Math.random() * 0.62;
+          if (y > height + 24 && Math.random() > 0.86) {
+            drops[i] = -Math.random() * 8;
+            speeds[i] = (prefersReduced ? 0.28 : 0.52) + Math.random() * (prefersReduced ? 0.25 : 0.62);
           }
         }
+      }
+    };
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      columns = Math.ceil(width / columnGap) + 1;
+      const maxRows = Math.ceil(height / rowHeight);
+      // Distribute streams evenly across the full height immediately so desktop margins are alive right away
+      drops = Array.from({ length: columns }, () => Math.random() * maxRows - 6);
+      speeds = Array.from(
+        { length: columns },
+        () => (prefersReduced ? 0.28 : 0.52) + Math.random() * (prefersReduced ? 0.25 : 0.62)
+      );
+      palettes = Array.from({ length: columns }, () => {
+        const r = Math.random();
+        if (r < 0.36) return 0;
+        if (r < 0.72) return 1;
+        if (r < 0.87) return 2;
+        return 3;
+      });
+
+      ctx.fillStyle = isLight ? '#F8FAFC' : '#070B12';
+      ctx.fillRect(0, 0, width, height);
+
+      // Pre-warm lush trails immediately on mount/resize
+      for (let s = 0; s < 28; s++) {
+        drawStep(1);
       }
     };
 
     resize();
     window.addEventListener('resize', resize);
 
-    if (!prefersReduced) {
-      const tick = (now: number) => {
-        if (!document.hidden) {
-          if (!lastTime) lastTime = now;
-          const elapsed = now - lastTime;
-          if (elapsed >= 42) {
-            // Smooth ~24fps classic cinema Matrix cadence (elegant, legible, ultra-low CPU)
-            drawStep(Math.min(2, elapsed / 42));
-            lastTime = now;
-          }
+    const frameInterval = prefersReduced ? 72 : 38;
+    const tick = (now: number) => {
+      if (!document.hidden) {
+        if (!lastTime) lastTime = now;
+        const elapsed = now - lastTime;
+        if (elapsed >= frameInterval) {
+          drawStep(Math.min(2, elapsed / frameInterval));
+          lastTime = now;
         }
-        rafId = window.requestAnimationFrame(tick);
-      };
+      }
       rafId = window.requestAnimationFrame(tick);
-    }
+    };
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener('resize', resize);
@@ -156,7 +156,7 @@ export function StudioBackdrop({ theme, scrollProgress }: StudioBackdropProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-500"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       style={{ backgroundColor: isLight ? '#F8FAFC' : '#070B12' }}
     >
       {/* Live White (Light) / Obsidian (Dark) Matrix Programming Code Rain */}
@@ -166,9 +166,9 @@ export function StudioBackdrop({ theme, scrollProgress }: StudioBackdropProps) {
       <svg
         viewBox="0 0 1600 900"
         preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 h-full w-full transition-opacity duration-500"
+        className="absolute inset-0 h-full w-full"
         style={{
-          opacity: isLight ? 0.34 : 0.28,
+          opacity: isLight ? 0.28 : 0.24,
           transform: `translate3d(0, ${shiftY * 0.5}px, 0)`,
         }}
       >
@@ -198,13 +198,13 @@ export function StudioBackdrop({ theme, scrollProgress }: StudioBackdropProps) {
         </g>
       </svg>
 
-      {/* Soft clean studio center halo so the vintage book pops with crisp depth over the Matrix rain */}
+      {/* Ultra-light center halo ONLY behind the book — outer margins stay 100% crisp for vivid Matrix rain! */}
       <div
-        className="absolute inset-0 transition-opacity duration-500"
+        className="absolute inset-0"
         style={{
           background: isLight
-            ? 'radial-gradient(ellipse 68% 66% at 50% 50%, rgba(255, 255, 255, 0.54) 0%, rgba(248, 250, 252, 0.22) 64%, rgba(241, 245, 249, 0.14) 100%)'
-            : 'radial-gradient(ellipse 68% 66% at 50% 50%, rgba(7, 11, 18, 0.34) 0%, rgba(7, 11, 18, 0.56) 100%)',
+            ? 'radial-gradient(ellipse 56% 58% at 50% 50%, rgba(255, 255, 255, 0.30) 0%, rgba(248, 250, 252, 0.08) 65%, transparent 100%)'
+            : 'radial-gradient(ellipse 56% 58% at 50% 50%, rgba(7, 11, 18, 0.24) 0%, transparent 100%)',
         }}
       />
     </div>
