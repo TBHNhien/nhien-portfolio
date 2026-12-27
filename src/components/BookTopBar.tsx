@@ -100,7 +100,7 @@ export function BookTopBar({
                 }`}
               />
             </span>
-            <span className="font-display text-[11px] font-semibold">
+            <span className="font-display text-[11px] font-semibold text-[#2B1E14] dark:text-[#F3E9D8]">
               {isLight
                 ? lang === 'vi'
                   ? 'Sáng'

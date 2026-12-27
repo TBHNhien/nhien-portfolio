@@ -139,7 +139,14 @@ export function App() {
       );
       const targetY = (targetIdx / TOTAL_LEAVES) * maxScroll;
       if (lenisRef.current) {
-        lenisRef.current.scrollTo(targetY, { duration: 0.92 });
+        // Organic human-hand page turn curve: gentle corner lift -> confident sweep -> airy paper settle
+        lenisRef.current.scrollTo(targetY, {
+          duration: 1.18,
+          easing: (t: number) =>
+            t < 0.5
+              ? 2.2 * t * t * (1.2 - 0.4 * t)
+              : 1 - Math.pow(-2 * t + 2, 3.2) / 2,
+        });
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' });
       }

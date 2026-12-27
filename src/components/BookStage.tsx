@@ -19,9 +19,10 @@ function clamp(v: number, min: number, max: number) {
 }
 
 function organicPageEase(t: number) {
-  // Blended linear + cosine ease so pages react immediately to slight scroll/drag and land softly
-  const cosine = 0.5 - 0.5 * Math.cos(Math.PI * t);
-  return 0.28 * t + 0.72 * cosine;
+  // Natural human hand arc: supple corner pickup -> fluid mid-turn sweep -> soft paper cushion landing
+  const smooth = 0.5 - 0.5 * Math.cos(Math.PI * t);
+  const gentleCubic = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  return 0.22 * t + 0.56 * smooth + 0.22 * gentleCubic;
 }
 
 /**
@@ -99,10 +100,15 @@ export function BookStage({
 }: BookStageProps) {
   const bookCoreRef = useRef<HTMLDivElement | null>(null);
   const [isGrabbing, setIsGrabbing] = useState(false);
+  // Natural grab height ratio (0 = top edge, 0.5 = center, 0.88 = bottom corner default like a real hand!)
+  const [grabY, setGrabY] = useState(0.88);
+  // Subtle extra vertical pull (-1..1) when user drags slightly up or down while turning
+  const [dragLiftY, setDragLiftY] = useState(0);
 
   const dragStateRef = useRef<{
     active: boolean;
     startX: number;
+    startY: number;
     startProgress: number;
     currentProgress: number;
     lastX: number;
@@ -110,9 +116,11 @@ export function BookStage({
     velocityX: number;
     hasDragged: boolean;
     pageSpan: number;
+    cornerHint: 'next' | 'prev' | null;
   }>({
     active: false,
     startX: 0,
+    startY: 0,
     startProgress: 0,
     currentProgress: 0,
     lastX: 0,
@@ -120,6 +128,7 @@ export function BookStage({
     velocityX: 0,
     hasDragged: false,
     pageSpan: 420,
+    cornerHint: null,
   });
 
   // Sync grabbing-hand cursor globally while mouse button is held down on book
@@ -130,14 +139,15 @@ export function BookStage({
     };
   }, [isGrabbing]);
 
-  // Global pointermove / pointerup listeners for smooth continuous click-and-drag page flipping
+  // Global pointermove / pointerup listeners for natural flexible corner-drag page turning
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
       const state = dragStateRef.current;
       if (!state.active) return;
 
       const dx = e.clientX - state.startX;
-      if (Math.abs(dx) > 4) {
+      const dy = e.clientY - state.startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 6) {
         state.hasDragged = true;
       }
 
@@ -148,6 +158,9 @@ export function BookStage({
       state.lastTime = now;
 
       if (!state.hasDragged) return;
+
+      // Update dynamic vertical hand flex (-1 upward lift .. +1 downward pull)
+      setDragLiftY(clamp(-dy / 160, -1, 1));
 
       // Drag right-to-left (dx < 0) turns page forward; drag left-to-right (dx > 0) turns back
       const nextProgress = clamp(
@@ -164,19 +177,30 @@ export function BookStage({
       if (!state.active) return;
       state.active = false;
       setIsGrabbing(false);
+      setDragLiftY(0);
 
-      if (!state.hasDragged) return;
+      // Quick click on curled bottom-right / bottom-left corner without dragging -> natural 1-page turn!
+      if (!state.hasDragged) {
+        if (state.cornerHint === 'next') {
+          setGrabY(0.92);
+          onJumpToSpread(Math.min(TOTAL_SPREADS - 1, Math.round(state.startProgress) + 1));
+        } else if (state.cornerHint === 'prev') {
+          setGrabY(0.92);
+          onJumpToSpread(Math.max(0, Math.round(state.startProgress) - 1));
+        }
+        return;
+      }
 
       const deltaProgress = state.currentProgress - state.startProgress;
       const vx = state.velocityX;
       let targetSpread = Math.round(state.currentProgress);
 
-      if (deltaProgress > 0.14 || vx < -0.45) {
+      if (deltaProgress > 0.13 || vx < -0.42) {
         targetSpread = Math.min(
           TOTAL_SPREADS - 1,
           Math.max(Math.round(state.currentProgress), Math.floor(state.startProgress) + 1)
         );
-      } else if (deltaProgress < -0.14 || vx > 0.45) {
+      } else if (deltaProgress < -0.13 || vx > 0.42) {
         targetSpread = Math.max(
           0,
           Math.min(Math.round(state.currentProgress), Math.ceil(state.startProgress) - 1)
@@ -196,35 +220,72 @@ export function BookStage({
     };
   }, [onDragProgress, onJumpToSpread]);
 
-  const handleBookPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const startGrabSession = (
+    e: React.PointerEvent<HTMLElement>,
+    cornerHint: 'next' | 'prev' | null
+  ) => {
     if (e.button !== 0) return; // Left mouse button only
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
-      return; // Preserve all clickable controls inside pages
-    }
+    e.preventDefault();
 
-    e.preventDefault(); // Prevent native text selection so grabbing-hand drag is immediate & silky
-    const coreWidth = bookCoreRef.current?.clientWidth ?? 1000;
+    const rect = bookCoreRef.current?.getBoundingClientRect();
+    const coreWidth = rect?.width ?? 1000;
+    const coreHeight = rect?.height ?? 680;
+
+    // Measure exact vertical grab position (0 = top edge, 1 = bottom corner)
+    const computedGrabY =
+      cornerHint !== null
+        ? 0.94
+        : rect
+          ? clamp((e.clientY - rect.top) / coreHeight, 0.08, 0.94)
+          : 0.88;
+
+    setGrabY(computedGrabY);
+    setDragLiftY(0);
+
     const now = performance.now();
     dragStateRef.current = {
       active: true,
       startX: e.clientX,
+      startY: e.clientY,
       startProgress: bookProgress,
       currentProgress: bookProgress,
       lastX: e.clientX,
       lastTime: now,
       velocityX: 0,
       hasDragged: false,
-      pageSpan: Math.max(260, coreWidth * 0.42),
+      pageSpan: Math.max(250, coreWidth * 0.42),
+      cornerHint,
     };
     setIsGrabbing(true);
+  };
+
+  const handleBookPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    // Allow corner curls to initiate a real bottom-corner drag; keep normal buttons/links clickable!
+    if (target?.closest('[data-drag-corner]')) {
+      return;
+    }
+    if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
+      return;
+    }
+    startGrabSession(e, null);
+  };
+
+  const triggerProgrammaticJump = (targetSpread: number) => {
+    // Programmatic button/tab jumps animate as a natural human bottom-corner hand sweep!
+    setGrabY(0.88);
+    setDragLiftY(0);
+    onJumpToSpread(targetSpread);
   };
 
   const leftRatio = clamp(bookProgress / TOTAL_LEAVES, 0, 1);
   const rightRatio = clamp((TOTAL_LEAVES - bookProgress) / TOTAL_LEAVES, 0, 1);
 
   const activeTurnFraction = bookProgress - Math.floor(bookProgress);
-  const castShadowIntensity = Math.sin(activeTurnFraction * Math.PI);
+  const activeEased = organicPageEase(activeTurnFraction);
+  const castShadowIntensity = Math.sin(activeEased * Math.PI);
+  // Bias (-1 = top corner pulled, +1 = bottom corner pulled)
+  const cornerBiasY = (grabY - 0.5) * 2;
 
   return (
     <section
@@ -281,7 +342,7 @@ export function BookStage({
             {/* Left stepped multi-layer vintage parchment paper edge */}
             <SteppedPaperEdge side="left" thicknessRatio={leftRatio} />
 
-            {/* Inner 2-page 3D Open-Book Core — supports both Scroll & Click-and-Hold Grab Drag! */}
+            {/* Inner 2-page 3D Open-Book Core — supports Scroll, Corner-Curl Pull & Grab Drag! */}
             <div
               ref={bookCoreRef}
               onPointerDown={handleBookPointerDown}
@@ -311,27 +372,61 @@ export function BookStage({
                 {spreads[TOTAL_SPREADS - 1].right}
               </div>
 
-              {/* Dynamic ambient cast shadow falling onto stationary pages during mid-turn */}
-              {castShadowIntensity > 0.02 && (
+              {/* Moving curved cast shadow sweeping across underlying pages beneath the bending leaf */}
+              {castShadowIntensity > 0.015 && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-[22] rounded-[2px]"
-                  style={{
-                    background: `radial-gradient(ellipse 46% 95% at 50% 50%, rgba(42, 24, 10, ${(
-                      castShadowIntensity * 0.28
-                    ).toFixed(3)}) 0%, transparent 72%)`,
-                  }}
-                />
+                  className="pointer-events-none absolute inset-0 z-[22] overflow-hidden rounded-[2px]"
+                >
+                  <div
+                    className="absolute inset-y-[-10%] w-[52%]"
+                    style={{
+                      left: `${(64 - activeEased * 44).toFixed(1)}%`,
+                      transform: `skewX(${(-cornerBiasY * 9 * castShadowIntensity).toFixed(2)}deg)`,
+                      background: `linear-gradient(to right, rgba(42, 24, 10, ${(
+                        castShadowIntensity * 0.3
+                      ).toFixed(3)}) 0%, rgba(42, 24, 10, ${(
+                        castShadowIntensity * 0.14
+                      ).toFixed(3)}) 45%, transparent 100%)`,
+                      filter: 'blur(10px)',
+                    }}
+                  />
+                </div>
               )}
 
-              {/* 6 PHYSICAL 3D TURNING LEAVES (leafIndex 0..5) */}
+              {/* 6 PHYSICAL FLEXIBLE 3D TURNING LEAVES (leafIndex 0..5) */}
               {Array.from({ length: TOTAL_LEAVES }).map((_, leafIndex) => {
                 const rawT = clamp(bookProgress - leafIndex, 0, 1);
                 const easedT = organicPageEase(rawT);
-                const angle = -180 * easedT;
-                const turnIntensity = Math.sin(easedT * Math.PI);
-
+                const angleY = -180 * easedT;
+                const arch = Math.sin(easedT * Math.PI); // 0 -> 1 -> 0 across full turn
                 const isTurning = rawT > 0.001 && rawT < 0.999;
+
+                // Spine-locked natural paper flex!
+                // skewY keeps spine (x=0) 100% glued while curving the pulled bottom/top outer corner ahead
+                const liftZ = isTurning ? 16 * arch : 0;
+                const flexSkewY = isTurning
+                  ? (-3.6 * cornerBiasY - 1.6 * dragLiftY) * arch
+                  : 0;
+                const bowRotateX = isTurning
+                  ? (3.2 * cornerBiasY + 1.2 * dragLiftY) * arch
+                  : 0;
+
+                // Dynamic curved corner peel flap size during initial lift (peaks around 20-35% turn)
+                const peelEnvelope = isTurning
+                  ? Math.sin(clamp(easedT / 0.56, 0, 1) * Math.PI)
+                  : 0;
+                const peelSize = Math.round(peelEnvelope * (52 + Math.abs(cornerBiasY) * 34));
+                const pullFromBottom = cornerBiasY >= 0;
+
+                // Rolling cylindrical paper-bend highlight position sweeping across the curved page
+                const bendCrestPos = (84 - easedT * 68).toFixed(1);
+                const bendAngle = (pullFromBottom ? -11 : 11) * arch;
+
+                // Dynamic soft organic outer corner curvature when sheet bows mid-air
+                const outerBottomRadius = isTurning && pullFromBottom ? Math.round(14 * arch) : 2;
+                const outerTopRadius = isTurning && !pullFromBottom ? Math.round(14 * arch) : 2;
+
                 const zIndex = isTurning
                   ? 30
                   : rawT <= 0.001
@@ -341,38 +436,66 @@ export function BookStage({
                 const frontInteractive = !isTurning && !isGrabbing && activeSpread === leafIndex;
                 const backInteractive = !isTurning && !isGrabbing && activeSpread === leafIndex + 1;
 
+                const leafTransform = isTurning
+                  ? `translateZ(${liftZ.toFixed(1)}px) rotateX(${bowRotateX.toFixed(2)}deg) rotateY(${angleY.toFixed(2)}deg) skewY(${flexSkewY.toFixed(2)}deg)`
+                  : `rotateY(${angleY.toFixed(2)}deg)`;
+
                 return (
                   <div
                     key={leafIndex}
                     className="book-leaf"
                     style={{
                       zIndex,
-                      transform: `rotateY(${angle.toFixed(2)}deg)`,
+                      transform: leafTransform,
                       willChange: isTurning || isGrabbing ? 'transform' : 'auto',
                       pointerEvents: 'none',
                     }}
                   >
                     {/* FRONT FACE (Right side of spread `leafIndex`) */}
                     <div
-                      className="book-leaf-face book-leaf-front rounded-r-[2px]"
+                      className="book-leaf-face book-leaf-front"
                       style={{
                         visibility: rawT >= 0.999 ? 'hidden' : 'visible',
                         pointerEvents: frontInteractive ? 'auto' : 'none',
+                        borderTopRightRadius: `${outerTopRadius}px`,
+                        borderBottomRightRadius: `${outerBottomRadius}px`,
                         boxShadow: isTurning
-                          ? `14px 0 34px rgba(42, 24, 10, ${(turnIntensity * 0.34).toFixed(3)})`
+                          ? `16px ${(pullFromBottom ? -10 : 10) * arch}px 36px rgba(42, 24, 10, ${(
+                              arch * 0.36
+                            ).toFixed(3)})`
                           : undefined,
                       }}
                     >
                       {spreads[leafIndex].right}
 
-                      {turnIntensity > 0.01 && (
+                      {/* Cylindrical rolling paper-bend highlight ridge & concave valley shadow */}
+                      {arch > 0.01 && (
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 z-30"
                           style={{
-                            background:
-                              'linear-gradient(to left, rgba(42, 24, 10, 0.28) 0%, rgba(42, 24, 10, 0.06) 45%, rgba(255, 248, 232, 0.18) 100%)',
-                            opacity: turnIntensity * 0.9,
+                            background: `linear-gradient(${(90 + bendAngle).toFixed(1)}deg,
+                              rgba(42, 24, 10, ${(0.08 * arch).toFixed(3)}) 0%,
+                              rgba(42, 24, 10, ${(0.28 * arch).toFixed(3)}) ${Math.max(8, Number(bendCrestPos) - 24)}%,
+                              rgba(255, 250, 236, ${(0.44 * arch).toFixed(3)}) ${bendCrestPos}%,
+                              rgba(42, 24, 10, ${(0.24 * arch).toFixed(3)}) ${Math.min(98, Number(bendCrestPos) + 18)}%,
+                              rgba(42, 24, 10, ${(0.34 * arch).toFixed(3)}) 100%)`,
+                          }}
+                        />
+                      )}
+
+                      {/* Physical curling corner flap peeking up under the hand during corner lift */}
+                      {peelSize > 6 && (
+                        <div
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute right-0 z-[31] ${
+                            pullFromBottom
+                              ? 'bottom-0 page-peel-flap-bottom-right'
+                              : 'top-0 page-peel-flap-top-right'
+                          }`}
+                          style={{
+                            width: `${peelSize}px`,
+                            height: `${Math.round(peelSize * 1.15)}px`,
                           }}
                         />
                       )}
@@ -380,25 +503,32 @@ export function BookStage({
 
                     {/* BACK FACE (Left side of spread `leafIndex + 1`) */}
                     <div
-                      className="book-leaf-face book-leaf-back rounded-l-[2px]"
+                      className="book-leaf-face book-leaf-back"
                       style={{
                         visibility: rawT <= 0.001 ? 'hidden' : 'visible',
                         pointerEvents: backInteractive ? 'auto' : 'none',
+                        borderTopLeftRadius: `${outerTopRadius}px`,
+                        borderBottomLeftRadius: `${outerBottomRadius}px`,
                         boxShadow: isTurning
-                          ? `-14px 0 34px rgba(42, 24, 10, ${(turnIntensity * 0.32).toFixed(3)})`
+                          ? `-16px ${(pullFromBottom ? -10 : 10) * arch}px 36px rgba(42, 24, 10, ${(
+                              arch * 0.34
+                            ).toFixed(3)})`
                           : undefined,
                       }}
                     >
                       {spreads[leafIndex + 1].left}
 
-                      {turnIntensity > 0.01 && (
+                      {/* Rolling highlight & soft landing shadow across curved back face */}
+                      {arch > 0.01 && (
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 z-30"
                           style={{
-                            background:
-                              'linear-gradient(to right, rgba(42, 24, 10, 0.24) 0%, rgba(255, 248, 232, 0.2) 55%, rgba(42, 24, 10, 0.06) 100%)',
-                            opacity: turnIntensity * 0.85,
+                            background: `linear-gradient(${(90 - bendAngle).toFixed(1)}deg,
+                              rgba(42, 24, 10, ${(0.3 * arch).toFixed(3)}) 0%,
+                              rgba(255, 250, 236, ${(0.36 * arch).toFixed(3)}) ${(100 - Number(bendCrestPos)).toFixed(1)}%,
+                              rgba(42, 24, 10, ${(0.2 * arch).toFixed(3)}) ${Math.min(96, 100 - Number(bendCrestPos) + 22).toFixed(1)}%,
+                              rgba(42, 24, 10, ${(0.06 * arch).toFixed(3)}) 100%)`,
                           }}
                         />
                       )}
@@ -421,23 +551,33 @@ export function BookStage({
                 }}
               />
 
-              {/* Interactive Bottom-Left Curled Page Corner (Previous Spread) */}
-              {activeSpread > 0 && (
+              {/* Interactive Bottom-Left Curled Page Corner (Click OR Hold & Drag right to flip back!) */}
+              {!isGrabbing && castShadowIntensity <= 0.015 && activeSpread > 0 && (
                 <button
                   type="button"
-                  onClick={() => onJumpToSpread(activeSpread - 1)}
-                  title={lang === 'vi' ? 'Lật về trang trước' : 'Turn to previous spread'}
+                  data-drag-corner="prev"
+                  onPointerDown={(e) => startGrabSession(e, 'prev')}
+                  title={
+                    lang === 'vi'
+                      ? 'Bấm hoặc nắm kéo góc dưới sang phải để lật về'
+                      : 'Click or grab & drag bottom corner right to turn back'
+                  }
                   aria-label={lang === 'vi' ? 'Lật về trang trước' : 'Turn to previous spread'}
                   className="corner-curl-prev"
                 />
               )}
 
-              {/* Interactive Bottom-Right Curled Page Corner (Next Spread) */}
-              {activeSpread < TOTAL_SPREADS - 1 && (
+              {/* Interactive Bottom-Right Curled Page Corner (Click OR Hold & Drag left to turn forward!) */}
+              {!isGrabbing && castShadowIntensity <= 0.015 && activeSpread < TOTAL_SPREADS - 1 && (
                 <button
                   type="button"
-                  onClick={() => onJumpToSpread(activeSpread + 1)}
-                  title={lang === 'vi' ? 'Lật sang trang tiếp theo' : 'Turn to next spread'}
+                  data-drag-corner="next"
+                  onPointerDown={(e) => startGrabSession(e, 'next')}
+                  title={
+                    lang === 'vi'
+                      ? 'Bấm hoặc nắm kéo góc dưới sang trái để lật trang'
+                      : 'Click or grab & drag bottom corner left to turn page'
+                  }
                   aria-label={lang === 'vi' ? 'Lật sang trang tiếp theo' : 'Turn to next spread'}
                   className="corner-curl-next"
                 />
@@ -458,7 +598,7 @@ export function BookStage({
                   <button
                     key={ch.spreadIndex}
                     type="button"
-                    onClick={() => onJumpToSpread(ch.spreadIndex)}
+                    onClick={() => triggerProgrammaticJump(ch.spreadIndex)}
                     className={`group relative flex w-[122px] cursor-pointer items-center gap-1.5 rounded-r-lg border border-l-0 py-2 pl-3 pr-2.5 text-left font-mono text-[10.5px] font-semibold transition-all duration-200 active:scale-[0.97] ${
                       isActive
                         ? 'translate-x-1 text-white shadow-[4px_4px_12px_-2px_rgba(42,24,10,0.32)]'
@@ -490,14 +630,12 @@ export function BookStage({
         </div>
 
         {/* Bottom Floating Tactile Book Navigation & Scroll/Drag Guidance Bar */}
-        <div
-          className="flex w-full max-w-2xl items-center justify-between gap-3 rounded-full border border-[#5E4226]/16 bg-[#FCF8F0]/88 px-3 py-1.5 shadow-[0_12px_30px_-14px_rgba(42,24,10,0.22)] backdrop-blur-xl transition-colors duration-300 dark:border-[#E5C698]/20 dark:bg-[#14100D]/88"
-        >
+        <div className="flex w-full max-w-2xl items-center justify-between gap-3 rounded-full border border-[#5E4226]/16 bg-[#FCF8F0]/88 px-3 py-1.5 shadow-[0_12px_30px_-14px_rgba(42,24,10,0.22)] backdrop-blur-xl transition-colors duration-300 dark:border-[#E5C698]/20 dark:bg-[#14100D]/88">
           <TactileButton
             variant="ghost"
             magnetic={false}
             disabled={activeSpread === 0}
-            onClick={() => onJumpToSpread(Math.max(0, activeSpread - 1))}
+            onClick={() => triggerProgrammaticJump(Math.max(0, activeSpread - 1))}
             className="!rounded-full !px-3 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowLeft size={14} weight="bold" />
@@ -513,11 +651,13 @@ export function BookStage({
                   <button
                     key={ch.spreadIndex}
                     type="button"
-                    onClick={() => onJumpToSpread(ch.spreadIndex)}
+                    onClick={() => triggerProgrammaticJump(ch.spreadIndex)}
                     aria-label={ch.fullTitle[lang]}
                     title={`${ch.fullTitle[lang]} (p.${ch.pages})`}
                     className={`h-2 cursor-pointer rounded-full transition-all duration-200 ${
-                      isActive ? 'w-7' : 'w-2 bg-amber-900/25 hover:bg-[var(--accent-primary)]/70 dark:bg-amber-200/25'
+                      isActive
+                        ? 'w-7'
+                        : 'w-2 bg-amber-900/25 hover:bg-[var(--accent-primary)]/70 dark:bg-amber-200/25'
                     }`}
                     style={isActive ? { backgroundColor: ch.ribbonColor } : undefined}
                   />
@@ -536,8 +676,8 @@ export function BookStage({
                   <HandGrabbing size={13} weight="fill" className="text-[var(--accent-amber)]" />
                   <span>
                     {lang === 'vi'
-                      ? 'Đang nắm trang sách — kéo trái / phải để lật...'
-                      : 'Grabbing page — drag left / right to turn...'}
+                      ? 'Đang nắm góc giấy — kéo cong sang trái / phải để lật...'
+                      : 'Holding paper corner — drag gently to flex & turn...'}
                   </span>
                 </>
               ) : (
@@ -546,11 +686,11 @@ export function BookStage({
                   <span>
                     {activeSpread < TOTAL_SPREADS - 1
                       ? lang === 'vi'
-                        ? 'Lăn chuột hoặc nhấn giữ kéo ngang để lật trang 3D'
-                        : 'Scroll or click & drag horizontally to turn pages'
+                        ? 'Lăn chuột hoặc nắm góc dưới kéo cong qua để lật trang'
+                        : 'Scroll or grab bottom corner & drag to flex page'
                       : lang === 'vi'
-                        ? 'Trang cuối · Lăn lên hoặc giữ kéo sang phải để xem lại'
-                        : 'Final spread · Scroll up or drag right to turn back'}
+                        ? 'Trang cuối · Lăn lên hoặc nắm góc trái kéo ngược về'
+                        : 'Final spread · Scroll up or grab left corner to turn back'}
                   </span>
                 </>
               )}
@@ -561,7 +701,7 @@ export function BookStage({
             variant={activeSpread === TOTAL_SPREADS - 1 ? 'ghost' : 'primary'}
             magnetic={false}
             disabled={activeSpread === TOTAL_SPREADS - 1}
-            onClick={() => onJumpToSpread(Math.min(TOTAL_SPREADS - 1, activeSpread + 1))}
+            onClick={() => triggerProgrammaticJump(Math.min(TOTAL_SPREADS - 1, activeSpread + 1))}
             className="!rounded-full !px-3.5 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
           >
             <span>{lang === 'vi' ? 'Trang sau' : 'Next'}</span>

@@ -417,18 +417,18 @@ body {
   background: var(--spine-shadow-right);
 }
 
-/* Delicate, realistic bottom-corner paper curl (never clips folio number) */
+/* Interactive vintage parchment bottom-corner curl (both click AND grab-drag!) */
 .corner-curl-next {
   position: absolute;
   bottom: 0;
   right: 0;
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
   border: 0;
   padding: 0;
   background: transparent;
-  cursor: pointer;
-  z-index: 30;
+  cursor: grab;
+  z-index: 34;
   overflow: hidden;
   border-bottom-right-radius: 2px;
 }
@@ -438,42 +438,56 @@ body {
   position: absolute;
   bottom: 0;
   right: 0;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   background: linear-gradient(
     315deg,
-    var(--paper-edge-3) 47%,
-    rgba(120, 102, 78, 0.2) 50%,
-    var(--paper-bg) 56%,
-    rgba(15, 23, 42, 0.08) 100%
+    var(--paper-edge-3) 44%,
+    rgba(102, 72, 40, 0.24) 49%,
+    #FFFBF2 54%,
+    var(--paper-bg) 68%,
+    rgba(42, 24, 10, 0.1) 100%
   );
-  box-shadow: -2px -2px 6px rgba(15, 23, 42, 0.12);
-  border-top-left-radius: 5px;
-  opacity: 0.72;
-  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+  box-shadow: -3px -3px 8px rgba(42, 24, 10, 0.16);
+  border-top-left-radius: 9px 12px;
+  opacity: 0.82;
+  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s ease,
     opacity 0.25s ease,
-    box-shadow 0.3s ease;
+    box-shadow 0.34s ease;
+}
+
+.dark .corner-curl-next::before {
+  background: linear-gradient(
+    315deg,
+    var(--paper-edge-3) 44%,
+    rgba(229, 198, 152, 0.22) 49%,
+    #352B22 55%,
+    var(--paper-bg) 72%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
 }
 
 .corner-curl-next:hover::before {
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
+  border-top-left-radius: 16px 22px;
   opacity: 1;
-  box-shadow: -6px -6px 14px rgba(15, 23, 42, 0.2);
+  box-shadow: -8px -8px 18px rgba(42, 24, 10, 0.26);
 }
 
 .corner-curl-prev {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
   border: 0;
   padding: 0;
   background: transparent;
-  cursor: pointer;
-  z-index: 30;
+  cursor: grab;
+  z-index: 34;
   overflow: hidden;
   border-bottom-left-radius: 2px;
 }
@@ -483,29 +497,94 @@ body {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   background: linear-gradient(
     45deg,
-    var(--paper-edge-3) 47%,
-    rgba(120, 102, 78, 0.2) 50%,
-    var(--paper-bg) 56%,
-    rgba(15, 23, 42, 0.08) 100%
+    var(--paper-edge-3) 44%,
+    rgba(102, 72, 40, 0.24) 49%,
+    #FFFBF2 54%,
+    var(--paper-bg) 68%,
+    rgba(42, 24, 10, 0.1) 100%
   );
-  box-shadow: 2px -2px 6px rgba(15, 23, 42, 0.12);
-  border-top-right-radius: 5px;
-  opacity: 0.72;
-  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+  box-shadow: 3px -3px 8px rgba(42, 24, 10, 0.16);
+  border-top-right-radius: 9px 12px;
+  opacity: 0.82;
+  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s ease,
     opacity 0.25s ease,
-    box-shadow 0.3s ease;
+    box-shadow 0.34s ease;
+}
+
+.dark .corner-curl-prev::before {
+  background: linear-gradient(
+    45deg,
+    var(--paper-edge-3) 44%,
+    rgba(229, 198, 152, 0.22) 49%,
+    #352B22 55%,
+    var(--paper-bg) 72%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
 }
 
 .corner-curl-prev:hover::before {
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
+  border-top-right-radius: 16px 22px;
   opacity: 1;
-  box-shadow: 6px -6px 14px rgba(15, 23, 42, 0.2);
+  box-shadow: 8px -8px 18px rgba(42, 24, 10, 0.26);
+}
+
+/* Dynamic physical peeling corner-fold flap visible while a page bends open */
+.page-peel-flap-bottom-right {
+  background: linear-gradient(
+    312deg,
+    rgba(182, 148, 102, 0.35) 0%,
+    rgba(244, 232, 206, 0.92) 42%,
+    rgba(255, 251, 241, 0.98) 54%,
+    rgba(224, 204, 170, 0.85) 68%,
+    rgba(42, 24, 10, 0.18) 100%
+  );
+  border-top-left-radius: 34% 46%;
+  box-shadow: -10px -10px 22px rgba(42, 24, 10, 0.26);
+}
+
+.dark .page-peel-flap-bottom-right {
+  background: linear-gradient(
+    312deg,
+    rgba(12, 9, 6, 0.65) 0%,
+    rgba(46, 36, 28, 0.92) 44%,
+    rgba(72, 58, 44, 0.96) 56%,
+    rgba(30, 24, 18, 0.88) 72%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+  box-shadow: -10px -10px 24px rgba(0, 0, 0, 0.55);
+}
+
+.page-peel-flap-top-right {
+  background: linear-gradient(
+    228deg,
+    rgba(182, 148, 102, 0.35) 0%,
+    rgba(244, 232, 206, 0.92) 42%,
+    rgba(255, 251, 241, 0.98) 54%,
+    rgba(224, 204, 170, 0.85) 68%,
+    rgba(42, 24, 10, 0.18) 100%
+  );
+  border-bottom-left-radius: 34% 46%;
+  box-shadow: -10px 10px 22px rgba(42, 24, 10, 0.26);
+}
+
+.dark .page-peel-flap-top-right {
+  background: linear-gradient(
+    228deg,
+    rgba(12, 9, 6, 0.65) 0%,
+    rgba(46, 36, 28, 0.92) 44%,
+    rgba(72, 58, 44, 0.96) 56%,
+    rgba(30, 24, 18, 0.88) 72%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+  box-shadow: -10px 10px 24px rgba(0, 0, 0, 0.55);
 }
 
 /* Custom thin scrollbars inside pages if viewport height is short */
