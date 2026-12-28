@@ -161,10 +161,10 @@ function InteractiveSkillsPage({
   );
 
   const barColors: Record<SkillGroup['id'], string> = {
-    backend: 'from-[#0284C7] to-[#38BDF8]',
-    'frontend-ai': 'from-[#059669] to-[#34D399]',
-    'database-devops': 'from-[#7C3AED] to-[#A78BFA]',
-    'infra-hardware': 'from-[#D97706] to-[#FBBF24]',
+    backend: 'from-[#1F5068] to-[#5E8FA6]',
+    'frontend-ai': 'from-[#2E5E4A] to-[#6E9C86]',
+    'database-devops': 'from-[#5F3F6B] to-[#9A7FA5]',
+    'infra-hardware': 'from-[#8F5F1A] to-[#C79A4A]',
   };
 
   return (
@@ -513,7 +513,8 @@ export function buildBookSpreads({
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider"
           style={{
             backgroundColor: `${project.accentColor}18`,
-            color: project.accentColor,
+            // Leaning on the ink keeps the label readable on light and on dark paper
+            color: `color-mix(in oklab, ${project.accentColor} 65%, var(--ink-primary))`,
           }}
         >
           <Code size={12} weight="bold" />
@@ -608,7 +609,7 @@ export function buildBookSpreads({
               size={14}
               weight="fill"
               className="mt-0.5 shrink-0"
-              style={{ color: project.accentColor }}
+              style={{ color: `color-mix(in oklab, ${project.accentColor} 65%, var(--ink-primary))` }}
             />
             <span>{bullet}</span>
           </div>
@@ -646,7 +647,7 @@ export function buildBookSpreads({
     {
       index: 0,
       left: (
-        <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[2px] bg-gradient-to-br from-[#3D2216] via-[#532F1F] to-[#26140D] p-6 text-[#FBF3E2] dark:from-[#21130C] dark:via-[#2F1B12] dark:to-[#160C07] xl:p-8">
+        <div className="book-print relative flex h-full w-full flex-col justify-between overflow-hidden rounded-l-[2px] bg-gradient-to-br from-[#3D2216] via-[#532F1F] to-[#26140D] p-6 text-[#FBF3E2] dark:from-[#21130C] dark:via-[#2F1B12] dark:to-[#160C07] xl:p-8">
           {/* Spine valley shadow along right edge */}
           <div
             aria-hidden="true"
@@ -1195,7 +1196,7 @@ export function buildBookSpreads({
             </div>
 
             {/* Vertical editorial timeline */}
-            <div className="relative space-y-2.5 pl-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-[2px] before:bg-gradient-to-b before:from-[#0284C7] before:via-[#10B981] before:to-[#D97706]">
+            <div className="relative space-y-2.5 pl-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-[2px] before:bg-gradient-to-b before:from-[#1F5068] before:via-[#3B7059] before:to-[#8F5F1A]">
               {TIMELINE.map((item, idx) => (
                 <div
                   key={item.id}
@@ -1204,10 +1205,10 @@ export function buildBookSpreads({
                   <span
                     className={`absolute -left-[15px] top-3.5 h-2.5 w-2.5 rounded-full ring-4 ring-[var(--paper-bg)] ${
                       idx === 0
-                        ? 'bg-[#0284C7]'
+                        ? 'bg-[#1F5068]'
                         : idx === 1
-                          ? 'bg-[#10B981]'
-                          : 'bg-[#D97706]'
+                          ? 'bg-[#3B7059]'
+                          : 'bg-[#8F5F1A]'
                     }`}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-1">

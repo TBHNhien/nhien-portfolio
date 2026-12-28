@@ -2,17 +2,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-display: "Plus Jakarta Sans", "IBM Plex Sans", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  /* Text face of the printed pages; the controls around the book stay sans */
+  --font-book: "Literata", Georgia, "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
   color-scheme: light;
-  /* Crisp pure-white Matrix studio canvas behind classic vintage parchment book */
-  --desk-bg: #F8FAFC;
-  --desk-accent: #F1F5F9;
+  /* Walnut desk under a reading lamp */
+  --desk-bg: #2C1E15;
+  --desk-accent: #6B4A30;
 
   /* Classic Heirloom Leather/Mahogany Hardcover & Warm Aged Vintage Parchment Paper */
   --book-cover-start: #3F261A;
@@ -26,14 +28,15 @@
     0 14px 26px -10px rgba(42, 26, 15, 0.26),
     0 4px 10px -2px rgba(42, 26, 15, 0.16);
 
-  --paper-bg: #F6ECD7;
-  --paper-bg-alt: #EFE2C6;
-  --paper-card: #FBF5E8;
-  --paper-tint: #EFE4CC;
-  --paper-tint-mint: #E8EFE4;
-  --paper-tint-amber: #F5E6C8;
-  --paper-border: rgba(94, 66, 38, 0.14);
-  --paper-border-strong: rgba(94, 66, 38, 0.24);
+  /* Uncoated book stock: off-white, not yellow. Boxes are printed tints, not raised cards. */
+  --paper-bg: #F3EEE2;
+  --paper-bg-alt: #EBE4D4;
+  --paper-card: #EFE8D9;
+  --paper-tint: #E8E0CE;
+  --paper-tint-mint: #E3E8DC;
+  --paper-tint-amber: #EEE2C8;
+  --paper-border: rgba(60, 46, 30, 0.2);
+  --paper-border-strong: rgba(60, 46, 30, 0.38);
   --paper-edge-1: #EFE2C8;
   --paper-edge-2: #E5D4B4;
   --paper-edge-3: #D8C29C;
@@ -44,13 +47,14 @@
   --peel-highlight: #FFFBF0;
 
   /* Rich Sepia-Espresso Editorial Ink & Classic Heirloom Accents (WCAG AAA) */
-  --ink-primary: #2B1E14;
-  --ink-secondary: #5B4634;
-  --ink-muted: #7C6550;
-  --accent-primary: #0F6E8C;
-  --accent-secondary: #1E6B52;
-  --accent-amber: #B46312;
-  --accent-violet: #6D3B8E;
+  /* Black ink plus four spot inks, as dull as ink on uncoated paper really is */
+  --ink-primary: #1E1A16;
+  --ink-secondary: #453C33;
+  --ink-muted: #72675B;
+  --accent-primary: #1F5068;
+  --accent-secondary: #2E5E4A;
+  --accent-amber: #8F5F1A;
+  --accent-violet: #5F3F6B;
 
   /* Authentic Vintage 3D Book Spine Arch & Warm Sepia Page Curvature Lighting */
   --spine-shadow-left: linear-gradient(
@@ -90,8 +94,8 @@
 html.dark {
   color-scheme: dark;
   /* Midnight Matrix Study Desk & Warm Espresso-Parchment Nocturnal Book */
-  --desk-bg: #070B12;
-  --desk-accent: #0D131F;
+  --desk-bg: #0C0806;
+  --desk-accent: #3A2618;
 
   --book-cover-start: #1E130D;
   --book-cover-mid: #2C1C13;
@@ -123,10 +127,10 @@ html.dark {
   --ink-primary: #F3E9D8;
   --ink-secondary: #C5B49E;
   --ink-muted: #917E69;
-  --accent-primary: #38BDF8;
-  --accent-secondary: #34D399;
-  --accent-amber: #F5B951;
-  --accent-violet: #C084FC;
+  --accent-primary: #8FC0D6;
+  --accent-secondary: #8CC2A6;
+  --accent-amber: #DDAE5E;
+  --accent-violet: #BFA1CB;
 
   --spine-shadow-left: linear-gradient(
     to left,
@@ -210,7 +214,7 @@ body {
 }
 
 .book-core {
-  perspective: 2050px;
+  perspective: 2600px;
   perspective-origin: 50% 48%;
 }
 
@@ -255,9 +259,9 @@ body {
 /* Soft realistic desk contact shadow beneath left/right boards & recessed spine */
 .book-desk-shadow {
   background:
-    radial-gradient(ellipse 42% 80% at 26% 50%, rgba(15, 28, 48, 0.36) 0%, transparent 74%),
-    radial-gradient(ellipse 42% 80% at 74% 50%, rgba(15, 28, 48, 0.36) 0%, transparent 74%),
-    radial-gradient(ellipse 14% 90% at 50% 50%, rgba(15, 28, 48, 0.48) 0%, transparent 72%);
+    radial-gradient(ellipse 42% 80% at 26% 50%, rgba(8, 4, 2, 0.6) 0%, transparent 74%),
+    radial-gradient(ellipse 42% 80% at 74% 50%, rgba(8, 4, 2, 0.6) 0%, transparent 74%),
+    radial-gradient(ellipse 14% 90% at 50% 50%, rgba(8, 4, 2, 0.7) 0%, transparent 72%);
 }
 
 .dark .book-desk-shadow {
@@ -271,16 +275,59 @@ body {
 .book-paper {
   background-color: var(--paper-bg);
   background-image:
-    radial-gradient(ellipse 92% 92% at 50% 48%, rgba(255, 250, 238, 0.48) 0%, rgba(214, 186, 140, 0.16) 72%, rgba(168, 128, 78, 0.22) 100%),
-    radial-gradient(rgba(104, 72, 36, 0.055) 0.75px, transparent 0.75px);
-  background-size: 100% 100%, 14px 14px;
+    radial-gradient(ellipse 92% 92% at 50% 48%, rgba(255, 252, 244, 0.4) 0%, rgba(190, 170, 135, 0.1) 74%, rgba(140, 112, 74, 0.16) 100%),
+    var(--paper-grain);
+  background-size: 100% 100%, 220px 220px;
+
+}
+
+/* Everything printed (pages and the inside cover) is set in the book face. Labels that were
+   monospace become letterspaced text, as running heads are in print. */
+.book-paper,
+.book-print {
+  --font-sans: var(--font-book);
+  --font-display: var(--font-book);
+  --font-mono: var(--font-book);
+  font-family: var(--font-book);
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+
+  /* Ink does not float: square the boxes off and drop every raised-card shadow */
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+}
+.book-paper [class*="shadow-xs"],
+.book-paper [class*="shadow-sm"],
+.book-paper .tactile-btn {
+  box-shadow: none;
+}
+.book-paper [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Print holds still: no pulsing dots, flowing dashes, shimmer or glossy sweep on the pages */
+.book-paper .animate-pulse-ring,
+.book-paper .tactile-sheen,
+.book-paper .skill-bar-shimmer::after {
+  display: none;
+}
+.book-print .animate-dash-flow,
+.book-print .animate-pulse-ring {
+  animation: none;
+}
+
+:root {
+  /* Paper fibre: fine noise, tiled */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.27 0 0 0 0 0.17 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .dark .book-paper {
   background-image:
     radial-gradient(ellipse 92% 92% at 50% 48%, rgba(255, 224, 178, 0.03) 0%, rgba(0, 0, 0, 0.22) 100%),
-    radial-gradient(rgba(229, 198, 152, 0.05) 0.7px, transparent 0.7px);
-  background-size: 100% 100%, 14px 14px;
+    var(--paper-grain);
 }
 
 /* Grabbing hand cursor states for physical click-and-hold page flipping */
@@ -406,6 +453,19 @@ body {
   transform: rotateY(180deg) translateZ(0.5px);
 }
 
+/* The turning leaf holds dozens of copies of a page. Live effects inside each copy would each
+   take a GPU layer and repaint every frame, so the copies hold still while the paper moves. */
+.turning-page * {
+  animation: none !important;
+  transition: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* A scroll area is a GPU layer of its own and drags its neighbours into layers too */
+.turning-page .page-scroll {
+  overflow: hidden !important;
+}
+
 /* Hide raw scrollbars on sleek horizontal pill strips */
 .no-scrollbar {
   -ms-overflow-style: none;
@@ -475,12 +535,10 @@ body {
   );
 }
 
-.corner-curl-next:hover::before {
-  width: 48px;
-  height: 48px;
-  border-top-left-radius: 16px 22px;
-  opacity: 1;
-  box-shadow: -8px -8px 18px rgba(42, 24, 10, 0.26);
+/* On hover the real page corner lifts, so the painted hint steps aside */
+.corner-curl-next:hover::before,
+.corner-curl-prev:hover::before {
+  opacity: 0;
 }
 
 .corner-curl-prev {
@@ -532,14 +590,6 @@ body {
     var(--paper-bg) 72%,
     rgba(0, 0, 0, 0.4) 100%
   );
-}
-
-.corner-curl-prev:hover::before {
-  width: 48px;
-  height: 48px;
-  border-top-right-radius: 16px 22px;
-  opacity: 1;
-  box-shadow: 8px -8px 18px rgba(42, 24, 10, 0.26);
 }
 
 /* Dynamic physical peeling corner-fold flap visible while a page bends open */

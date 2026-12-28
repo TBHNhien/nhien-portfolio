@@ -30,7 +30,7 @@ interface Ripple {
 
 const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
-    'tactile-btn-primary bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#10B981] text-white font-semibold shadow-[0_10px_28px_-10px_rgba(2,132,199,0.65)] hover:shadow-[0_16px_34px_-10px_rgba(16,185,129,0.6)] dark:from-[#10B981] dark:via-[#22C55E] dark:to-[#38BDF8] dark:text-[#04101E]',
+    'tactile-btn-primary bg-[var(--accent-primary)] text-[var(--paper-bg)] font-semibold hover:bg-[var(--ink-primary)]',
   secondary:
     'tactile-btn-secondary bg-[var(--paper-card)] text-[var(--ink-primary)] border border-[var(--paper-border-strong)] font-semibold shadow-[0_6px_18px_-10px_rgba(15,23,42,0.18)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]',
   ghost:

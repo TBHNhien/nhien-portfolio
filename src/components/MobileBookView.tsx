@@ -48,14 +48,14 @@ export function MobileBookView({ lang, spreads, onJumpToSpread }: MobileBookView
             >
               {/* Chapter ribbon label */}
               <div className="flex items-center justify-between px-1">
-                <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+                <span className="inline-flex items-center gap-2 font-sans text-[11px] font-bold uppercase tracking-wider text-[#E6DCC8]">
                   <span
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: ch.ribbonColor }}
                   />
                   {ch.code} · {ch.fullTitle[lang]}
                 </span>
-                <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                <span className="font-sans text-[10px] text-[#B5A892]">
                   p.{ch.pages}
                 </span>
               </div>

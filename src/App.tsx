@@ -107,15 +107,21 @@ export function App() {
     };
   }, []);
 
-  const bookProgress = scrollProgress * TOTAL_LEAVES; // Continuous 0..6
-  const activeSpread = Math.min(TOTAL_SPREADS - 1, Math.max(0, Math.round(bookProgress)));
+  // Reduced motion: swap whole spreads instead of bending pages
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The desktop book has one extra stop at each end where it lies shut: -1 = front cover, 7 = back cover
+  const coverStops = window.innerWidth >= 1024 ? 1 : 0;
+  const rawProgress = scrollProgress * (TOTAL_LEAVES + 2 * coverStops) - coverStops;
+  const bookProgress = prefersReduced ? Math.round(rawProgress) : rawProgress; // Continuous -1..7
+  const restIndex = Math.round(bookProgress);
+  const activeSpread = Math.min(TOTAL_SPREADS - 1, Math.max(0, restIndex));
 
   const setImmediateProgress = useCallback((nextBookProgress: number) => {
-    const clampedBook = Math.max(0, Math.min(TOTAL_LEAVES, nextBookProgress));
-    const ratio = clampedBook / TOTAL_LEAVES;
-    setScrollProgress(ratio);
-
     if (window.innerWidth >= 1024) {
+      const clampedBook = Math.max(-1, Math.min(TOTAL_LEAVES + 1, nextBookProgress));
+      const ratio = (clampedBook + 1) / (TOTAL_LEAVES + 2);
+      setScrollProgress(ratio);
+
       const maxScroll = Math.max(
         1,
         document.documentElement.scrollHeight - window.innerHeight
@@ -130,7 +136,6 @@ export function App() {
   }, []);
 
   const jumpToSpread = useCallback((spreadIndex: number) => {
-    const targetIdx = Math.max(0, Math.min(TOTAL_SPREADS - 1, spreadIndex));
     const isDesktop = window.innerWidth >= 1024;
 
     if (isDesktop) {
@@ -138,15 +143,13 @@ export function App() {
         1,
         document.documentElement.scrollHeight - window.innerHeight
       );
-      const targetY = (targetIdx / TOTAL_LEAVES) * maxScroll;
+      const stop = Math.max(-1, Math.min(TOTAL_LEAVES + 1, spreadIndex));
+      const targetY = ((stop + 1) / (TOTAL_LEAVES + 2)) * maxScroll;
       if (lenisRef.current) {
-        // Organic human-hand page turn curve: gentle corner lift -> confident sweep -> airy paper settle
+        // Gentle corner lift -> confident sweep -> soft settle; must stay monotonic or the page jerks back
         lenisRef.current.scrollTo(targetY, {
           duration: 1.18,
-          easing: (t: number) =>
-            t < 0.5
-              ? 2.2 * t * t * (1.2 - 0.4 * t)
-              : 1 - Math.pow(-2 * t + 2, 3.2) / 2,
+          easing: (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t),
         });
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' });
@@ -154,6 +157,7 @@ export function App() {
       return;
     }
 
+    const targetIdx = Math.max(0, Math.min(TOTAL_SPREADS - 1, spreadIndex));
     const mobileEl = document.getElementById(`mobile-spread-${targetIdx}`);
     if (mobileEl) {
       mobileEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -170,15 +174,15 @@ export function App() {
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        jumpToSpread(activeSpread + 1);
+        jumpToSpread(restIndex + 1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        jumpToSpread(activeSpread - 1);
+        jumpToSpread(restIndex - 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeSpread, jumpToSpread, selectedProject]);
+  }, [restIndex, jumpToSpread, selectedProject]);
 
   const spreads = useMemo(
     () =>
@@ -195,7 +199,7 @@ export function App() {
   return (
     <div data-theme={theme} className="relative min-h-screen">
       {/* Bright Light / Midnight Dark Hardware + Software Studio Desk Backdrop */}
-      <StudioBackdrop theme={theme} scrollProgress={scrollProgress} />
+      <StudioBackdrop theme={theme} />
 
       {/* Top Glass Bar with Light/Dark Switcher, VI/EN Toggle & Progress */}
       <BookTopBar

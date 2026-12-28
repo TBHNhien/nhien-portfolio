@@ -154,7 +154,7 @@ export const PROJECTS: ProjectItem[] = [
       'SignalR',
       'Docker',
     ],
-    accentColor: '#22C55E',
+    accentColor: '#2E5E4A',
   },
   {
     id: 'bod-crm',
@@ -201,7 +201,7 @@ export const PROJECTS: ProjectItem[] = [
       'SignalR',
       'REST API',
     ],
-    accentColor: '#38BDF8',
+    accentColor: '#1F5068',
   },
   {
     id: 'apollo-ptx',
@@ -248,7 +248,7 @@ export const PROJECTS: ProjectItem[] = [
       'PowerShell',
       'Git',
     ],
-    accentColor: '#A855F7',
+    accentColor: '#5F3F6B',
   },
   {
     id: 'ecommerce-homelab',
@@ -294,7 +294,7 @@ export const PROJECTS: ProjectItem[] = [
       'LAN / CCTV',
       'GitHub Actions',
     ],
-    accentColor: '#F59E0B',
+    accentColor: '#8F5F1A',
   },
 ];
 

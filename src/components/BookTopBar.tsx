@@ -37,7 +37,7 @@ export function BookTopBar({
           className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-slate-500/10"
         >
           <div
-            className="h-full origin-left bg-gradient-to-r from-[#0284C7] via-[#10B981] to-[#D97706] transition-transform duration-150 ease-out"
+            className="h-full origin-left bg-gradient-to-r from-[#1F5068] via-[#3B7059] to-[#8F5F1A] transition-transform duration-150 ease-out"
             style={{ transform: `scaleX(${Math.max(0.03, scrollProgress)})` }}
           />
         </div>
@@ -48,14 +48,14 @@ export function BookTopBar({
           onClick={() => onJumpToSpread(0)}
           className="group flex cursor-pointer items-center gap-2.5 rounded-xl px-1.5 py-1 text-left transition-transform duration-200 hover:translate-y-[-1px] active:scale-[0.97]"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#0284C7] to-[#10B981] font-mono text-xs font-bold text-white shadow-[0_6px_16px_-6px_rgba(2,132,199,0.65)] transition-transform duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#1F5068] to-[#3B7059] font-sans text-xs font-bold text-white shadow-[0_6px_16px_-6px_rgba(2,132,199,0.65)] transition-transform duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
             HN
           </span>
           <div className="hidden sm:block">
             <p className="font-display text-xs font-bold tracking-tight text-[var(--ink-primary)] sm:text-sm">
               {PROFILE.fullName[lang]}
             </p>
-            <p className="font-mono text-[10px] text-[var(--ink-muted)]">
+            <p className="font-sans text-[10px] text-[var(--ink-muted)]">
               Engineering Monograph · 2026
             </p>
           </div>
@@ -64,7 +64,7 @@ export function BookTopBar({
         {/* Center live book spread indicator (Desktop) */}
         <div className="hidden items-center gap-2 rounded-full border border-[var(--paper-border)] bg-[var(--paper-card)] px-3 py-1.5 shadow-xs md:flex">
           <BookOpenText size={15} weight="duotone" className="text-[var(--accent-primary)]" />
-          <span className="font-mono text-[11px] font-semibold text-[var(--accent-primary)]">
+          <span className="font-sans text-[11px] font-semibold text-[var(--accent-primary)]">
             {lang === 'vi' ? `Trang ${chapter.pages}` : `Pages ${chapter.pages}`}
           </span>
           <span className="text-[var(--paper-border-strong)]">/</span>
@@ -117,7 +117,7 @@ export function BookTopBar({
             magnetic={false}
             onClick={onToggleLang}
             aria-label="Toggle Vietnamese and English"
-            className="!rounded-full !px-2.5 !py-1.5 font-mono text-[11px] font-semibold"
+            className="!rounded-full !px-2.5 !py-1.5 font-sans text-[11px] font-semibold"
           >
             <Translate size={14} weight="bold" className="text-[var(--accent-primary)]" />
             <span>{lang === 'vi' ? 'VI' : 'EN'}</span>
