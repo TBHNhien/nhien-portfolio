@@ -353,9 +353,8 @@ export function BookStage({
   const coverBack =
     bookProgress < TOTAL_LEAVES + REST_EPSILON ? 0 : clamp(bookProgress - TOTAL_LEAVES, 0, 1); // 1 = shut
   const closedSide = coverBack - (1 - coverFront); // -1 shut showing the front, +1 shut showing the back
-  // Spine trim and page edges rest on the opened board, so they only show once a cover has all but landed
+  // Page edges rest on the opened board, so they only show once a cover has all but landed
   const landed = (open: number) => clamp((open - 0.9) / 0.1, 0, 1);
-  const spineTrim = landed(1 - Math.abs(closedSide));
   const isShut = restIndex < 0 || restIndex > TOTAL_LEAVES;
   // With every leaf on one side, the spine sits 7.5px off the case centre (half the difference of the
   // two page-edge stacks). The pages slide back under the cover as it folds, or a sliver would stick out.
@@ -511,35 +510,6 @@ export function BookStage({
           >
             {renderCover('front')}
             {renderCover('back')}
-
-            {/* Top & Bottom Curved Vintage Leather Spine Ridge + Authentic Woven Headband (below lifting leaves!) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-[3px] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center"
-              // Spine trim belongs to the open book: shut, half of it would poke out past the cover
-              style={{ opacity: spineTrim }}
-            >
-              <div className="h-[6px] w-14 rounded-t-full bg-gradient-to-b from-[#2A170E] to-[#4A2C1D] shadow-sm dark:from-[#120A06] dark:to-[#291810]" />
-              <div className="book-headband h-[5px] w-9 rounded-t-[2px]" />
-            </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-[3px] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center"
-              style={{ opacity: spineTrim }}
-            >
-              <div className="book-headband h-[5px] w-9 rounded-b-[2px]" />
-              <div className="h-[6px] w-14 rounded-b-full bg-gradient-to-t from-[#24130B] to-[#4A2C1D] shadow-sm dark:from-[#120A06] dark:to-[#291810]" />
-            </div>
-
-            {/* Classic Satin Crimson-Burgundy Bookmark Ribbon draping softly below center spine */}
-            <div
-              aria-hidden="true"
-              className="book-satin-ribbon pointer-events-none absolute -bottom-6 left-1/2 z-10 h-8 w-3.5 -translate-x-[35%] transition-transform duration-500"
-              style={{
-                transform: `translateX(-35%) rotate(${(activeSpread * 0.9 - 2.5).toFixed(1)}deg)`,
-                opacity: spineTrim,
-              }}
-            />
 
             {/* Left stepped multi-layer vintage parchment paper edge */}
             <SteppedPaperEdge side="left" thicknessRatio={leftRatio} opacity={landed(coverFront)} />

@@ -373,51 +373,6 @@ body {
   );
 }
 
-/* Authentic vintage gold & burgundy woven headband strip at top & bottom of center spine */
-.book-headband {
-  background: repeating-linear-gradient(
-    90deg,
-    #D6AE58 0px,
-    #D6AE58 2.5px,
-    #6B1D24 2.5px,
-    #6B1D24 5px
-  );
-  box-shadow: inset 0 1px 2px rgba(255, 240, 200, 0.4), 0 2px 5px rgba(28, 14, 6, 0.42);
-}
-
-.dark .book-headband {
-  background: repeating-linear-gradient(
-    90deg,
-    #E5B567 0px,
-    #E5B567 2.5px,
-    #3D1519 2.5px,
-    #3D1519 5px
-  );
-}
-
-/* Classic antique crimson-burgundy & gold satin bookmark ribbon draping below the spine */
-.book-satin-ribbon {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
-  background: linear-gradient(
-    90deg,
-    #6E1922 0%,
-    #9B2330 38%,
-    #B93847 54%,
-    #7B1D27 100%
-  );
-  box-shadow: 0 8px 14px -4px rgba(110, 25, 34, 0.48);
-}
-
-.dark .book-satin-ribbon {
-  background: linear-gradient(
-    90deg,
-    #7C2D12 0%,
-    #B45309 40%,
-    #D97706 58%,
-    #92400E 100%
-  );
-}
-
 /* Outer gentle paper-roll shadow near page trim edge */
 .outer-roll-left {
   background: var(--outer-roll-left);
