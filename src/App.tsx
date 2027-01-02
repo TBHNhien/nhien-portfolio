@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import { BookStage } from './components/BookStage';
 import { buildBookSpreads } from './components/BookSpreads';
 import { BookTopBar } from './components/BookTopBar';
 import { MobileBookView } from './components/MobileBookView';
@@ -9,6 +8,19 @@ import { StudioBackdrop } from './components/StudioBackdrop';
 import { TOTAL_LEAVES, TOTAL_SPREADS } from './data/bookChapters';
 import { Lang, ProjectItem, SkillGroup } from './data/portfolioData';
 import { Theme } from './types/theme';
+
+const Book3D = lazy(() => import('./components/Book3D'));
+
+const DESKTOP = '(min-width: 1024px)';
+
+// The WebGL book needs a desktop-size screen, motion allowed and a GPU; everyone else gets the stacked pages
+function canUse3D() {
+  return (
+    window.matchMedia(DESKTOP).matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    !!document.createElement('canvas').getContext('webgl2')
+  );
+}
 
 const THEME_STORAGE_KEY = 'nhien-portfolio-book-theme';
 
@@ -24,12 +36,20 @@ function readInitialTheme(): Theme {
 }
 
 export function App() {
+  const [use3D, setUse3D] = useState(canUse3D);
   const [lang, setLang] = useState<Lang>('vi');
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [skillFilter, setSkillFilter] = useState<'all' | SkillGroup['id']>('all');
   const [scrollProgress, setScrollProgress] = useState(0); // 0..1
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
+
+  useEffect(() => {
+    const desktop = window.matchMedia(DESKTOP);
+    const onChange = () => setUse3D(canUse3D());
+    desktop.addEventListener('change', onChange);
+    return () => desktop.removeEventListener('change', onChange);
+  }, []);
 
   // Sync light/dark class on <html> and persist user choice
   useEffect(() => {
@@ -107,38 +127,31 @@ export function App() {
     };
   }, []);
 
-  // Reduced motion: swap whole spreads instead of bending pages
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // The desktop book has one extra stop at each end where it lies shut: -1 = front cover, 7 = back cover
-  const coverStops = window.innerWidth >= 1024 ? 1 : 0;
-  const rawProgress = scrollProgress * (TOTAL_LEAVES + 2 * coverStops) - coverStops;
-  const bookProgress = prefersReduced ? Math.round(rawProgress) : rawProgress; // Continuous -1..7
+  // The 3D book has one extra stop at each end where it lies shut: -1 = front cover, 7 = back cover
+  const coverStops = use3D ? 1 : 0;
+  const bookProgress = scrollProgress * (TOTAL_LEAVES + 2 * coverStops) - coverStops; // Continuous -1..7
   const restIndex = Math.round(bookProgress);
   const activeSpread = Math.min(TOTAL_SPREADS - 1, Math.max(0, restIndex));
 
   const setImmediateProgress = useCallback((nextBookProgress: number) => {
-    if (window.innerWidth >= 1024) {
-      const clampedBook = Math.max(-1, Math.min(TOTAL_LEAVES + 1, nextBookProgress));
-      const ratio = (clampedBook + 1) / (TOTAL_LEAVES + 2);
-      setScrollProgress(ratio);
+    const clampedBook = Math.max(-1, Math.min(TOTAL_LEAVES + 1, nextBookProgress));
+    const ratio = (clampedBook + 1) / (TOTAL_LEAVES + 2);
+    setScrollProgress(ratio);
 
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight
-      );
-      const targetY = ratio * maxScroll;
-      if (lenisRef.current) {
-        lenisRef.current.scrollTo(targetY, { immediate: true });
-      } else {
-        window.scrollTo({ top: targetY, behavior: 'auto' });
-      }
+    const maxScroll = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
+    const targetY = ratio * maxScroll;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(targetY, { immediate: true });
+    } else {
+      window.scrollTo({ top: targetY, behavior: 'auto' });
     }
   }, []);
 
   const jumpToSpread = useCallback((spreadIndex: number) => {
-    const isDesktop = window.innerWidth >= 1024;
-
-    if (isDesktop) {
+    if (use3D) {
       const maxScroll = Math.max(
         1,
         document.documentElement.scrollHeight - window.innerHeight
@@ -162,13 +175,13 @@ export function App() {
     if (mobileEl) {
       mobileEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, []);
+  }, [use3D]);
 
   // Keyboard navigation (Left/Right arrows turn pages cleanly on desktop)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (selectedProject) return;
-      if (window.innerWidth < 1024) return;
+      if (!use3D) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
@@ -182,7 +195,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [restIndex, jumpToSpread, selectedProject]);
+  }, [restIndex, jumpToSpread, selectedProject, use3D]);
 
   const spreads = useMemo(
     () =>
@@ -212,22 +225,21 @@ export function App() {
         onJumpToSpread={jumpToSpread}
       />
 
-      {/* Desktop 3D Scroll-Driven & Click-Drag Open-Book Experience */}
-      <BookStage
-        lang={lang}
-        spreads={spreads}
-        bookProgress={bookProgress}
-        activeSpread={activeSpread}
-        onJumpToSpread={jumpToSpread}
-        onDragProgress={setImmediateProgress}
-      />
-
-      {/* Mobile & Tablet Responsive Book Folio Stack */}
-      <MobileBookView
-        lang={lang}
-        spreads={spreads}
-        onJumpToSpread={jumpToSpread}
-      />
+      {/* 3D book on desktop, stacked pages everywhere else */}
+      {use3D ? (
+        <Suspense fallback={<div style={{ height: '860vh' }} />}>
+          <Book3D
+            lang={lang}
+            theme={theme}
+            spreads={spreads}
+            bookProgress={bookProgress}
+            onJumpToSpread={jumpToSpread}
+            onDragProgress={setImmediateProgress}
+          />
+        </Suspense>
+      ) : (
+        <MobileBookView lang={lang} spreads={spreads} onJumpToSpread={jumpToSpread} />
+      )}
 
       {/* Accessible Project Architecture Deep-Dive Modal */}
       <ProjectDetailModal

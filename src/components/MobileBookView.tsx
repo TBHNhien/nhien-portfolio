@@ -9,12 +9,12 @@ interface MobileBookViewProps {
 }
 
 /**
- * Responsive Editorial Book Folio Stack for mobile & tablet (< lg).
+ * Responsive Editorial Book Folio Stack for small screens, reduced motion and browsers without WebGL2.
  * Keeps authentic hardcover + paper styling, generous tap targets, and zero horizontal overflow.
  */
 export function MobileBookView({ lang, spreads, onJumpToSpread }: MobileBookViewProps) {
   return (
-    <main className="relative z-10 mx-auto max-w-2xl px-3.5 pb-16 pt-20 lg:hidden">
+    <main className="relative z-10 mx-auto max-w-2xl px-3.5 pb-16 pt-20">
       {/* Compact Horizontal Chapter Quick-Jump Strip */}
       <nav
         aria-label={lang === 'vi' ? 'Mục lục di động' : 'Mobile chapter navigation'}
