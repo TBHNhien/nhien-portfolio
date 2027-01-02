@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { BookStage } from './components/BookStage';
 import { buildBookSpreads } from './components/BookSpreads';
@@ -9,6 +9,18 @@ import { StudioBackdrop } from './components/StudioBackdrop';
 import { TOTAL_LEAVES, TOTAL_SPREADS } from './data/bookChapters';
 import { Lang, ProjectItem, SkillGroup } from './data/portfolioData';
 import { Theme } from './types/theme';
+
+const Book3D = lazy(() => import('./components/Book3D'));
+
+// The WebGL book needs a desktop-size screen, motion allowed and a GPU; ?book=html keeps the HTML book for comparison
+function canUse3D() {
+  return (
+    window.innerWidth >= 1024 &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    new URLSearchParams(window.location.search).get('book') !== 'html' &&
+    !!document.createElement('canvas').getContext('webgl2')
+  );
+}
 
 const THEME_STORAGE_KEY = 'nhien-portfolio-book-theme';
 
@@ -24,6 +36,7 @@ function readInitialTheme(): Theme {
 }
 
 export function App() {
+  const [use3D] = useState(canUse3D);
   const [lang, setLang] = useState<Lang>('vi');
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [skillFilter, setSkillFilter] = useState<'all' | SkillGroup['id']>('all');
@@ -213,14 +226,27 @@ export function App() {
       />
 
       {/* Desktop 3D Scroll-Driven & Click-Drag Open-Book Experience */}
-      <BookStage
-        lang={lang}
-        spreads={spreads}
-        bookProgress={bookProgress}
-        activeSpread={activeSpread}
-        onJumpToSpread={jumpToSpread}
-        onDragProgress={setImmediateProgress}
-      />
+      {use3D ? (
+        <Suspense fallback={<div className="hidden lg:block" style={{ height: '860vh' }} />}>
+          <Book3D
+            lang={lang}
+            theme={theme}
+            spreads={spreads}
+            bookProgress={bookProgress}
+            onJumpToSpread={jumpToSpread}
+            onDragProgress={setImmediateProgress}
+          />
+        </Suspense>
+      ) : (
+        <BookStage
+          lang={lang}
+          spreads={spreads}
+          bookProgress={bookProgress}
+          activeSpread={activeSpread}
+          onJumpToSpread={jumpToSpread}
+          onDragProgress={setImmediateProgress}
+        />
+      )}
 
       {/* Mobile & Tablet Responsive Book Folio Stack */}
       <MobileBookView

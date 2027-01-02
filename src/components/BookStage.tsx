@@ -1,10 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, HandGrabbing, MouseScroll } from '@phosphor-icons/react';
 import { BOOK_CHAPTERS, TOTAL_LEAVES, TOTAL_SPREADS } from '../data/bookChapters';
-import { Lang, PROFILE } from '../data/portfolioData';
+import { Lang } from '../data/portfolioData';
+import { BookNav } from './BookNav';
 import { SpreadPair } from './BookSpreads';
+import { CoverFace } from './CoverFace';
 import { CurvedTurningLeaf } from './CurvedTurningLeaf';
-import { TactileButton } from './TactileButton';
 
 interface BookStageProps {
   lang: Lang;
@@ -426,37 +426,7 @@ export function BookStage({
             className="book-print absolute inset-0 flex flex-col items-center justify-between px-10 py-14 text-center text-[#E9CF94]"
             style={{ transform: 'scaleX(-1)' }}
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-5 rounded-[3px] border border-[#D9B46A]/55"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-7 rounded-[2px] border border-[#D9B46A]/25"
-            />
-            {isFront ? (
-              <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.34em] text-[#D9B46A]/85">
-                  Portfolio
-                </p>
-                <div>
-                  <h2 className="font-serif text-[40px] font-semibold leading-[1.08] tracking-tight xl:text-[48px]">
-                    {PROFILE.fullName[lang]}
-                  </h2>
-                  <div aria-hidden="true" className="mx-auto my-5 h-px w-16 bg-[#D9B46A]/70" />
-                  <p className="mx-auto max-w-[26ch] text-[13px] italic leading-relaxed text-[#E9CF94]/85">
-                    {PROFILE.role[lang]}
-                  </p>
-                </div>
-                <p className="text-[11px] tracking-[0.2em] text-[#D9B46A]/75">Engineering Monograph · 2026</p>
-              </>
-            ) : (
-              <>
-                <span />
-                <p className="font-serif text-[30px] font-semibold tracking-[0.08em] text-[#D9B46A]/80">HN</p>
-                <p className="text-[11px] tracking-[0.2em] text-[#D9B46A]/65">{PROFILE.fullName[lang]}</p>
-              </>
-            )}
+            <CoverFace side={side} lang={lang} />
           </div>
         )}
 
@@ -740,98 +710,12 @@ export function BookStage({
         </div>
 
         {/* Bottom Floating Tactile Book Navigation & Scroll/Drag Guidance Bar */}
-        <div className="flex w-full max-w-2xl items-center justify-between gap-3 rounded-full border border-[#5E4226]/16 bg-[#FCF8F0]/88 px-3 py-1.5 shadow-[0_12px_30px_-14px_rgba(42,24,10,0.22)] backdrop-blur-xl transition-colors duration-300 dark:border-[#E5C698]/20 dark:bg-[#14100D]/88">
-          <TactileButton
-            variant="ghost"
-            magnetic={false}
-            disabled={restIndex < 0}
-            onClick={() => triggerProgrammaticJump(restIndex - 1)}
-            className="!rounded-full !px-3 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ArrowLeft size={14} weight="bold" />
-            <span>{lang === 'vi' ? 'Trang trước' : 'Prev'}</span>
-          </TactileButton>
-
-          {/* Center Chapter Dots + Live Grabbing / Scroll Hint */}
-          <div className="flex flex-col items-center gap-1">
-            <div className="flex items-center gap-1.5">
-              {BOOK_CHAPTERS.map((ch) => {
-                const isActive = !isShut && activeSpread === ch.spreadIndex;
-                return (
-                  <button
-                    key={ch.spreadIndex}
-                    type="button"
-                    onClick={() => triggerProgrammaticJump(ch.spreadIndex)}
-                    aria-label={ch.fullTitle[lang]}
-                    title={`${ch.fullTitle[lang]} (p.${ch.pages})`}
-                    className={`h-2 cursor-pointer rounded-full transition-all duration-200 ${
-                      isActive
-                        ? 'w-7'
-                        : 'w-2 bg-amber-900/25 hover:bg-[var(--accent-primary)]/70 dark:bg-amber-200/25'
-                    }`}
-                    style={isActive ? { backgroundColor: ch.ribbonColor } : undefined}
-                  />
-                );
-              })}
-            </div>
-            <p
-              className={`flex items-center gap-1.5 font-sans text-[10px] transition-colors ${
-                isGrabbing
-                  ? 'font-semibold text-[var(--accent-amber)]'
-                  : 'text-[var(--ink-muted)]'
-              }`}
-            >
-              {isGrabbing ? (
-                <>
-                  <HandGrabbing size={13} weight="fill" className="text-[var(--accent-amber)]" />
-                  <span>
-                    {lang === 'vi'
-                      ? 'Đang nắm góc giấy — kéo cong sang trái / phải để lật...'
-                      : 'Holding paper corner — drag gently to flex & turn...'}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <MouseScroll size={12} weight="duotone" className="text-[var(--accent-primary)]" />
-                  <span>
-                    {restIndex < 0
-                      ? lang === 'vi'
-                        ? 'Bấm vào bìa hoặc lăn chuột để mở sách'
-                        : 'Click the cover or scroll to open the book'
-                      : restIndex > TOTAL_LEAVES
-                        ? lang === 'vi'
-                          ? 'Hết sách · Bấm vào bìa hoặc lăn lên để mở lại'
-                          : 'The end · Click the cover or scroll up to reopen'
-                        : restIndex < TOTAL_LEAVES
-                          ? lang === 'vi'
-                            ? 'Lăn chuột hoặc nắm góc dưới kéo cong qua để lật trang'
-                            : 'Scroll or grab bottom corner & drag to flex page'
-                          : lang === 'vi'
-                            ? 'Trang cuối · Lăn tiếp để gấp sách lại'
-                            : 'Final spread · Keep scrolling to close the book'}
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-
-          <TactileButton
-            variant={restIndex > TOTAL_LEAVES ? 'ghost' : 'primary'}
-            magnetic={false}
-            disabled={restIndex > TOTAL_LEAVES}
-            onClick={() => triggerProgrammaticJump(restIndex + 1)}
-            className="!rounded-full !px-3.5 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <span>
-              {restIndex < 0
-                ? lang === 'vi' ? 'Mở sách' : 'Open'
-                : restIndex === TOTAL_LEAVES
-                  ? lang === 'vi' ? 'Gấp sách' : 'Close'
-                  : lang === 'vi' ? 'Trang sau' : 'Next'}
-            </span>
-            <ArrowRight size={14} weight="bold" />
-          </TactileButton>
-        </div>
+        <BookNav
+          lang={lang}
+          bookProgress={bookProgress}
+          isGrabbing={isGrabbing}
+          onJumpToSpread={triggerProgrammaticJump}
+        />
       </div>
     </section>
   );

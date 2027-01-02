@@ -2,10 +2,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-serif: "Fraunces", Georgia, serif;
+  --font-serif: "Fraunces", "Times New Roman", serif;
   --font-display: "IBM Plex Sans", system-ui, sans-serif;
   /* Text face of the printed pages; the controls around the book stay sans */
-  --font-book: "Literata", Georgia, "Times New Roman", serif;
+  --font-book: "Literata", "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
