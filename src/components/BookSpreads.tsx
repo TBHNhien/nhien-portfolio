@@ -1378,7 +1378,7 @@ export function buildBookSpreads({
               </p>
               <TactileButton
                 variant="ghost"
-                onClick={() => onJumpToSpread(0)}
+                onClick={() => onJumpToSpread(-1)}
                 className="w-full !rounded-xl border border-[var(--paper-border)] !py-2 text-xs font-semibold"
               >
                 <ArrowCounterClockwise size={15} weight="bold" className="text-[var(--accent-primary)]" />

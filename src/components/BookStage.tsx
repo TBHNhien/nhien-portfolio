@@ -30,11 +30,11 @@ function clamp(v: number, min: number, max: number) {
 function SteppedPaperEdge({
   side,
   thicknessRatio,
-  opacity,
+  visible,
 }: {
   side: 'left' | 'right';
   thicknessRatio: number; // 0..1
-  opacity: number;
+  visible: boolean;
 }) {
   const isLeft = side === 'left';
   const totalWidth = 5 + thicknessRatio * 15;
@@ -50,8 +50,8 @@ function SteppedPaperEdge({
   return (
     <div
       aria-hidden="true"
-      className="relative shrink-0 select-none transition-[width] duration-200"
-      style={{ width: `${totalWidth.toFixed(1)}px`, opacity }}
+      className="relative shrink-0 select-none transition-[width,opacity] duration-200"
+      style={{ width: `${totalWidth.toFixed(1)}px`, opacity: visible ? 1 : 0 }}
     >
       {layers.map((layer, idx) => {
         const sliceW = Math.max(1.2, totalWidth * layer.weight);
@@ -353,12 +353,28 @@ export function BookStage({
   const coverBack =
     bookProgress < TOTAL_LEAVES + REST_EPSILON ? 0 : clamp(bookProgress - TOTAL_LEAVES, 0, 1); // 1 = shut
   const closedSide = coverBack - (1 - coverFront); // -1 shut showing the front, +1 shut showing the back
-  // Page edges rest on the opened board, so they only show once a cover has all but landed
-  const landed = (open: number) => clamp((open - 0.9) / 0.1, 0, 1);
+  // A side shows page edges only for leaves lying flat on it; a leaf in the air belongs to neither side
+  const hasLeftLeaves = bookProgress >= 1 - REST_EPSILON;
+  const hasRightLeaves = bookProgress <= TOTAL_LEAVES - 1 + REST_EPSILON;
   const isShut = restIndex < 0 || restIndex > TOTAL_LEAVES;
   // With every leaf on one side, the spine sits 7.5px off the case centre (half the difference of the
   // two page-edge stacks). The pages slide back under the cover as it folds, or a sliver would stick out.
   const spineShift = 7.5 * closedSide;
+
+  // Inside of the front board is bare leather. spreads[0].left is itself a cover design
+  // (the mobile stack opens on it), so beside the real cover it would read as a second cover.
+  const endpaper = (
+    <div className="relative h-full w-full rounded-l-[2px] bg-gradient-to-br from-[#3D2216] via-[#532F1F] to-[#26140D] dark:from-[#21130C] dark:via-[#2F1B12] dark:to-[#160C07]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-5 rounded-[3px] border border-[#D9B46A]/30"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-black/50 via-black/15 to-transparent"
+      />
+    </div>
+  );
 
   const renderCover = (side: 'front' | 'back') => {
     const isFront = side === 'front';
@@ -400,7 +416,7 @@ export function BookStage({
             className="pointer-events-none absolute inset-y-[11px] overflow-hidden xl:inset-y-[13px]"
             style={{ width: pageSize.w, [isFront ? 'right' : 'left']: 7.5 * (1 - turn) }}
           >
-            {isFront ? spreads[0].left : spreads[TOTAL_SPREADS - 1].right}
+            {isFront ? endpaper : spreads[TOTAL_SPREADS - 1].right}
           </div>
         )}
 
@@ -512,7 +528,7 @@ export function BookStage({
             {renderCover('back')}
 
             {/* Left stepped multi-layer vintage parchment paper edge */}
-            <SteppedPaperEdge side="left" thicknessRatio={leftRatio} opacity={landed(coverFront)} />
+            <SteppedPaperEdge side="left" thicknessRatio={leftRatio} visible={hasLeftLeaves} />
 
             {/* Inner 2-page 3D Open-Book Core (z-20 sits above headbands so lifting leaves never clip under spine!) */}
             <div
@@ -524,7 +540,7 @@ export function BookStage({
                 closedSide === 0 ? 'shadow-[0_0_0_1px_var(--paper-edge-seam)]' : ''
               } ${isGrabbing ? 'cursor-grabbing' : ''}`}
             >
-              {/* BASE LEFT PAGE (Spread 0 Left — Heirloom Leather Frontispiece Plate) */}
+              {/* BASE LEFT PAGE: bare leather inside the front cover */}
               <div
                 className="absolute inset-y-0 left-0 w-1/2 overflow-hidden rounded-l-[2px]"
                 inert={activeSpread !== 0}
@@ -534,7 +550,7 @@ export function BookStage({
                   pointerEvents: activeSpread === 0 ? 'auto' : 'none',
                 }}
               >
-                {spreads[0].left}
+                {endpaper}
               </div>
 
               {/* BASE RIGHT PAGE (Spread 6 Right — Final Colophon & Resume Page) */}
@@ -676,7 +692,7 @@ export function BookStage({
             </div>
 
             {/* Right stepped multi-layer vintage parchment paper edge */}
-            <SteppedPaperEdge side="right" thicknessRatio={rightRatio} opacity={landed(1 - coverBack)} />
+            <SteppedPaperEdge side="right" thicknessRatio={rightRatio} visible={hasRightLeaves} />
 
             {/* Die-cut Right-Edge Index Bookmark Tabs tucked flush into the book edge */}
             <nav
