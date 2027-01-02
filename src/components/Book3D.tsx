@@ -691,7 +691,7 @@ export default function Book3D({ lang, theme, spreads, bookProgress, onJumpToSpr
   return (
     <section
       aria-label={lang === 'vi' ? 'Cuốn sách Portfolio 3D tương tác' : 'Interactive 3D Portfolio Book'}
-      className="relative z-10 hidden lg:block"
+      className="relative z-10"
       style={{ height: '860vh' }}
     >
       <div
